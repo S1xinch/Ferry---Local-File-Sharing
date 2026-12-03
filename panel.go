@@ -346,7 +346,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="pane" id="pane-local" data-side="local">
 <div class="pane-head"><span class="label">This computer</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on this computer"><button type="button" class="small" data-act="refresh">Refresh</button></div>
 <div class="pane-list"></div>
-<div class="pane-foot"><span class="sub grow count"></span><button type="button" class="primary small" data-act="send">Upload to server</button></div>
+<div class="pane-foot"><button type="button" class="small" data-act="mkdir">New folder</button><button type="button" class="small" data-act="rename">Rename</button><button type="button" class="small danger" data-act="delete">Delete</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">Upload to server</button></div>
 </div>
 <div class="pane" id="pane-remote" data-side="remote">
 <div class="pane-head"><span class="label">Server</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on the server"><button type="button" class="small" data-act="refresh">Refresh</button></div>
@@ -1043,11 +1043,10 @@ function updateButtons(side) {
   var canSend = n > 0 && xfer.connected && xfer[other].loaded && xfer.local.path !== ":drives";
   q(side, "send").disabled = !canSend;
   q(side, "up").disabled = !st.up;
-  if (side === "remote") {
-    q("remote", "mkdir").disabled = !xfer.connected;
-    q("remote", "rename").disabled = n !== 1;
-    q("remote", "delete").disabled = n === 0;
-  }
+  var here = side === "remote" ? xfer.connected : st.loaded && st.path !== ":drives";
+  q(side, "mkdir").disabled = !here;
+  q(side, "rename").disabled = !here || n !== 1;
+  q(side, "delete").disabled = !here || n === 0;
 }
 
 function drawPane(side) {
@@ -1175,34 +1174,51 @@ function send(from) {
   };
 });
 
-q("remote", "mkdir").onclick = function () {
-  ask({title: "New folder", text: "Name of the new folder on the server.", value: "", ok: "Create"}).then(function (name) {
-    if (!name) return;
-    call("/api/remote/mkdir", {dir: xfer.remote.path, name: name})
-      .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (e) { xerr(e.message); });
-  });
-};
-q("remote", "rename").onclick = function () {
-  var e = selected("remote")[0];
-  if (!e) return;
-  ask({title: "Rename", text: "New name for " + e.name + ".", value: e.name, ok: "Rename"}).then(function (to) {
-    if (!to || to === e.name) return;
-    call("/api/remote/rename", {dir: xfer.remote.path, from: e.name, to: to})
-      .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (err) { xerr(err.message); });
-  });
-};
-q("remote", "delete").onclick = function () {
-  var items = selected("remote");
-  if (!items.length) return;
-  var dirs = items.filter(function (e) { return e.dir; }).length;
-  var what = items.length === 1 ? "“" + items[0].name + "”" : items.length + " items";
-  ask({title: "Delete " + what + " from the server?", text: (dirs ? "Folders are deleted with everything inside them. " : "") + "This cannot be undone.", ok: "Delete", danger: true})
-    .then(function (yes) {
-      if (!yes) return;
-      call("/api/remote/delete", {dir: xfer.remote.path, items: items.map(function (e) { return {name: e.name, dir: e.dir}; })})
-        .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (err) { xerr(err.message); });
+// New folder, rename and delete work the same on both sides. On this
+// computer, delete moves things to the Recycle Bin or Trash.
+["local", "remote"].forEach(function (side) {
+  var where = side === "local" ? "on this computer" : "on the server";
+  var api = "/api/" + side + "/";
+  function reload() { loadPane(side, xfer[side].path); }
+  q(side, "mkdir").onclick = function () {
+    ask({title: "New folder", text: "Name of the new folder " + where + ".", value: "", ok: "Create"}).then(function (name) {
+      if (!name) return;
+      call(api + "mkdir", {dir: xfer[side].path, name: name}).then(reload).catch(function (e) { xerr(e.message); });
     });
-};
+  };
+  q(side, "rename").onclick = function () {
+    var e = selected(side)[0];
+    if (!e) return;
+    ask({title: "Rename", text: "New name for " + e.name + ".", value: e.name, ok: "Rename"}).then(function (to) {
+      if (!to || to === e.name) return;
+      call(api + "rename", {dir: xfer[side].path, from: e.name, to: to}).then(reload).catch(function (err) { xerr(err.message); });
+    });
+  };
+  q(side, "delete").onclick = function () {
+    var items = selected(side);
+    if (!items.length) return;
+    var dirs = items.filter(function (e) { return e.dir; }).length;
+    var what = items.length === 1 ? "“" + items[0].name + "”" : items.length + " items";
+    var inside = dirs ? "Folders are deleted with everything inside them. " : "";
+    var text = side === "local" ? inside + "You can get it back from the " + trashName() + "." : inside + "This cannot be undone.";
+    ask({title: "Delete " + what + " " + where + "?", text: text, ok: "Delete", danger: true}).then(function (yes) {
+      if (!yes) return;
+      var dir = xfer[side].path, list = items.map(function (e) { return {name: e.name, dir: e.dir}; });
+      call(api + "delete", {dir: dir, items: list}).then(function (r) {
+        var left = (r && r.noTrash) || [];
+        if (!left.length) { reload(); return; }
+        // The Recycle Bin or Trash could not take these, for example on a USB drive.
+        var names = left.slice(0, 5).join(", ") + (left.length > 5 ? " and " + (left.length - 5) + " more" : "");
+        return ask({title: "Delete for good?", text: names + " cannot go to the " + trashName() + ". Delete for good instead? This cannot be undone.", ok: "Delete for good", danger: true})
+          .then(function (sure) {
+            if (!sure) { reload(); return; }
+            return call(api + "delete", {dir: dir, forever: true, items: left.map(function (n) { return {name: n}; })}).then(reload);
+          });
+      }).catch(function (err) { xerr(err.message); });
+    });
+  };
+});
+function trashName() { return /Win/.test(navigator.platform) ? "Recycle Bin" : "Trash"; }
 
 $("q-cancel").onclick = function () { call("/api/transfer/cancel", {id: 0}).then(refresh); };
 $("q-clear").onclick = function () { call("/api/transfer/clear", {}).then(refresh); };
