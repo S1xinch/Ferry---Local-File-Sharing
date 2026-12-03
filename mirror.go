@@ -55,6 +55,7 @@ type mirror struct {
 
 	client *http.Client
 	cancel context.CancelFunc
+	keep   func() bool // true: never clear out old files in .ferry-removed
 
 	mu sync.Mutex
 	st mirrorStatus
@@ -232,7 +233,7 @@ func (m *mirror) moveToTrash(p, stamp string) error {
 func (m *mirror) apply(ctx context.Context, list []manifestEntry) error {
 	state := loadMirrorState(m.dest)
 	seen := make(map[string]bool, len(list))
-	stamp := time.Now().Format("2006-01-02 15-04-05")
+	stamp := time.Now().Format(stampLayout)
 	changed, removed := 0, 0
 
 	for _, e := range list {
@@ -324,6 +325,9 @@ func (m *mirror) setResult(err error) {
 func (m *mirror) run(ctx context.Context) {
 	for {
 		m.setResult(m.round(ctx))
+		if m.keep == nil || !m.keep() {
+			cleanRemoved(m.dest, time.Now())
+		}
 		select {
 		case <-ctx.Done():
 			return
