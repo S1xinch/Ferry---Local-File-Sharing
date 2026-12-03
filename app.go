@@ -53,6 +53,7 @@ type prefs struct {
 	// clearing them out after 30 days.
 	KeepRemoved bool `json:"keepRemoved"`
 	OpenAtLogin bool `json:"openAtLogin"` // open Ferry when this user signs in
+	Transfers   int  `json:"transfers"`   // Transfer files: how many at once, 0 for the default (2)
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -299,6 +300,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/local/delete", a.api(a.localDelete))
 	mux.HandleFunc("POST /api/transfer", a.api(a.remoteTransfer))
 	mux.HandleFunc("POST /api/transfer/cancel", a.api(a.transferCancel))
+	mux.HandleFunc("POST /api/transfer/resume", a.api(a.transferResume))
 	mux.HandleFunc("POST /api/transfer/clear", a.api(a.transferClear))
 	return a.guard(mux)
 }
@@ -625,6 +627,9 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	}
 	if p.Port != 0 && (p.Port < 1024 || p.Port > 65535) {
 		return nil, errors.New("the port must be between 1024 and 65535, or empty for automatic")
+	}
+	if p.Transfers < 0 || p.Transfers > maxParallel {
+		return nil, errors.New("choose 1, 2 or 3 transfers at the same time")
 	}
 	if p.Port != 0 && p.Port == a.port {
 		return nil, errors.New("that port is used by Ferry itself, pick another one")
