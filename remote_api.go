@@ -66,7 +66,18 @@ func (a *app) remote() *remoteHub {
 		if a.dialRemote != nil {
 			h.dial = a.dialRemote
 		}
-		h.queue = &transferQueue{trust: h.trust, dial: h.dial, onDone: func(t *transfer) {
+		h.queue = &transferQueue{trust: h.trust, dial: h.dial,
+			file: filepath.Join(a.dir, "transfers.json"),
+			parallel: func() int {
+				a.mu.Lock()
+				defer a.mu.Unlock()
+				if n := a.settings.Prefs.Transfers; n > 0 {
+					return n
+				}
+				return defaultParallel
+			}}
+		h.queue.load()
+		h.queue.onDone = func(t *transfer) {
 			if t.state == "failed" {
 				verb := "Download"
 				if t.up {
@@ -74,7 +85,7 @@ func (a *app) remote() *remoteHub {
 				}
 				logf("%s of %s failed: %s", verb, t.name, t.err)
 			}
-		}}
+		}
 		if b, err := os.ReadFile(h.recentFile); err == nil {
 			json.Unmarshal(b, &h.recents)
 		}
@@ -521,6 +532,19 @@ func (a *app) transferCancel(r *http.Request) (any, error) {
 		return nil, err
 	}
 	a.remote().queue.cancelJob(in.ID)
+	return map[string]bool{"ok": true}, nil
+}
+
+func (a *app) transferResume(r *http.Request) (any, error) {
+	var in struct {
+		ID int `json:"id"` // 0 for all
+	}
+	if err := decode(r, &in); err != nil {
+		return nil, err
+	}
+	if err := a.remote().queue.resumeJob(in.ID); err != nil {
+		return nil, err
+	}
 	return map[string]bool{"ok": true}, nil
 }
 

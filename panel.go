@@ -371,7 +371,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 </div>
 </div>
 <div class="queue" id="xfer-queue" hidden>
-<div class="bar"><h3>Transfers</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-cancel">Cancel all</button><button type="button" class="small" id="q-clear">Clear finished</button></div>
+<div class="bar"><h3>Transfers</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-resume" hidden>Resume all</button><button type="button" class="small" id="q-cancel">Cancel all</button><button type="button" class="small" id="q-clear">Clear finished</button></div>
 <table class="q"><tbody id="queue"></tbody></table>
 </div>
 </main>
@@ -396,6 +396,10 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <p class="error" role="alert" id="prefs-err" hidden></p>
 <div class="section">Receiving</div>
 <label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
+<div class="section">Transfer files</div>
+<div class="field"><label for="parallel">Transfers at the same time</label>
+<select id="parallel" style="width:auto"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+<p class="hint">More at once is often faster with many small files. Some servers only allow one connection; Ferry notices and slows down by itself.</p></div>
 <div class="section">Trusted servers</div>
 <p class="hint">Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed.</p>
 <ul class="plain-list" id="trusted"></ul>
@@ -916,6 +920,7 @@ function savePrefs() {
     hidden: !$("findable").checked,
     keepRemoved: $("keepremoved").checked,
     openAtLogin: $("openatlogin").checked,
+    transfers: parseInt($("parallel").value, 10) || 0,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -935,6 +940,7 @@ $("openatlogin").onchange = function () {
   savePrefs().catch(function () { $("openatlogin").checked = !$("openatlogin").checked; });
 };
 $("port").onchange = savePrefsQuiet;
+$("parallel").onchange = savePrefsQuiet;
 
 function renderSettings(s) {
   var p = s.settings.prefs || {};
@@ -944,6 +950,7 @@ function renderSettings(s) {
     $("keepremoved").checked = !!p.keepRemoved;
     $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
+    $("parallel").value = String(p.transfers || 2);
     prefsFilled = true;
   }
   var u = s.update || {};
@@ -1323,20 +1330,26 @@ function send(from) {
 function trashName() { return /Win/.test(navigator.platform) ? "Recycle Bin" : "Trash"; }
 
 $("q-cancel").onclick = function () { call("/api/transfer/cancel", {id: 0}).then(refresh); };
+function resumeTransfer(id) {
+  call("/api/transfer/resume", {id: id}).then(refresh).catch(function (e) { toast(cap(e.message)); });
+}
+$("q-resume").onclick = function () { resumeTransfer(0); };
 $("q-clear").onclick = function () { call("/api/transfer/clear", {}).then(refresh); };
 
 function renderQueue(list) {
   var box = $("queue");
   box.textContent = "";
-  var active = 0, done = 0, failed = 0, bytes = 0, total = 0;
+  var active = 0, done = 0, failed = 0, bytes = 0, total = 0, stopped = 0;
   list.forEach(function (t) {
     if (t.state === "queued" || t.state === "running") active++;
     if (t.state === "done" && !t.dir) done++;
     if (t.state === "failed") failed++;
+    if (t.resumable && !t.dir) stopped++;
     if (!t.dir && (t.state === "queued" || t.state === "running")) { total += t.size; bytes += t.done; }
   });
   $("xfer-queue").hidden = !list.length;
   $("q-cancel").disabled = !active;
+  $("q-resume").hidden = stopped < 2;
   $("q-clear").disabled = active === list.length;
   var sum = [];
   if (active) sum.push(active + " to go" + (total ? ", " + fmtSize(Math.max(total - bytes, 0)) + " left" : ""));
@@ -1380,6 +1393,12 @@ function renderQueue(list) {
       c.type = "button";
       c.onclick = function () { call("/api/transfer/cancel", {id: t.id}).then(refresh); };
       act.appendChild(c);
+    } else if (t.resumable) {
+      var r = el("button", "small", "Resume");
+      r.type = "button";
+      r.title = "Carry on from where it stopped";
+      r.onclick = function () { resumeTransfer(t.id); };
+      act.appendChild(r);
     }
     tr.appendChild(act);
     box.appendChild(tr);
