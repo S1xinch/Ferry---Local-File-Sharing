@@ -43,13 +43,7 @@ CI (`.github/workflows/ci.yml`) runs the tests on Ubuntu, Windows and macOS on e
 
 ## Releasing
 
-The Release workflow runs when a `v*` tag is pushed: it tests, builds Windows/Linux on Ubuntu and the universal signed Mac app on macOS, then publishes the release with generated notes. The version comes from the tag (`-X main.version`), so no files change for a release.
-
-```
-git tag -a v0.2.1 -m "Ferry 0.2.1" && git push origin v0.2.1
-```
-
-Creating the release in the GitHub web UI with a new tag also triggers it.
+Change `VERSION` (like `0.3.1`) and rewrite `RELEASE_NOTES.md` (the release text: what's new, then the download steps) in a PR. When it is merged into main, the Release workflow tags `v<VERSION>`, tests, builds Windows/Linux on Ubuntu and the universal signed Mac app on macOS, then publishes the release. If that tag already exists it does nothing. The version in the apps comes from the tag (`-X main.version`). Pushing a `v*` tag by hand also still works. Claude's cloud sessions cannot push tags, which is why the VERSION file exists.
 
 ## Current state (2026-12-03)
 
