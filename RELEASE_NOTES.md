@@ -1,15 +1,11 @@
-## What's new in Ferry 0.4.0
+## What's new in Ferry 0.5.0
 
-This version is about being safe and steady.
-
-- **Updates are checked before they are installed.** Each release now comes with checksums, and Ferry throws away a download that does not match instead of installing it.
-- **Get back files that receive mode moved aside.** The Receive page lists files it replaced or removed, with a **Restore** button. They are cleared out after 30 days unless you choose to keep them.
-- **Rename, delete and make folders on your computer's side** of the Transfer files page. Deleting moves things to the Recycle Bin or Trash.
-- **Speed limit** for sharing, so it does not slow down the internet for others at home.
-- **Open Ferry when you sign in**, a new choice in Settings.
-- **Copy details for a problem report** in Settings > About. Ferry now keeps a small log to help with this.
-- **Fix:** uploading to some FTP over TLS and FTPS servers failed with "connection reset by peer". Ferry found this through new tests against a real FTPS server.
-- Easier to use with the keyboard and screen readers: arrow keys in the file lists, clearer field borders, and messages read out.
+- **Remember server passwords.** Tick **Remember password** when you connect on the Transfer files page. Ferry keeps it in your computer's own password store (Credential Manager on Windows, Keychain on a Mac), and clicking a recent connection then connects straight away.
+- **Resume stopped transfers.** If the connection drops or you cancel, click **Resume** and the file carries on from where it stopped instead of starting over. Unfinished transfers are still there after you restart Ferry.
+- **Two transfers at once,** or one or three if you prefer (Settings > Transfer files). If a server only allows one connection, Ferry notices and slows down by itself.
+- **Notifications** when someone sends you files or a text, when long transfers finish and when an update is ready. Click one to open Ferry. Each kind can be switched off in Settings.
+- **Easier on phones.** The page visitors see has bigger buttons, a **Send files** button at the bottom of the screen, a grid of thumbnails for folders of photos, and it can be added to the home screen with Ferry's icon.
+- **Fix for Mac:** after Restart to update, Ferry now waits for the old copy to close before opening the new one, which could leave a second Ferry icon in the Dock. If your Dock shows two Ferry icons, right-click each and choose Options > Remove from Dock, then open Ferry from Applications and choose Options > Keep in Dock.
 
 ---
 
