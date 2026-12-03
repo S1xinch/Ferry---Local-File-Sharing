@@ -12,6 +12,7 @@ package main
 void ferryQuitRequested(void);
 
 static NSString *ferryURL;
+static BOOL ferryHidden; // started at sign-in: menu bar icon only
 static NSWindow *ferryWin;
 static id ferryDel;
 
@@ -21,7 +22,7 @@ static void ferryShow(void);
 @end
 
 @implementation FerryDelegate
-- (void)applicationDidFinishLaunching:(NSNotification *)n { ferryShow(); }
+- (void)applicationDidFinishLaunching:(NSNotification *)n { if (!ferryHidden) ferryShow(); }
 // Clicking the Dock icon, or opening Ferry again, brings the window back.
 - (BOOL)applicationShouldHandleReopen:(NSApplication *)app hasVisibleWindows:(BOOL)visible {
 	ferryShow();
@@ -88,8 +89,9 @@ static void ferryMenu(void) {
 	[NSApp setWindowsMenu:win];
 }
 
-static void ferryRun(const char *url) {
+static void ferryRun(const char *url, int hidden) {
 	@autoreleasepool {
+		ferryHidden = hidden != 0;
 		[NSApplication sharedApplication];
 		[NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
 		ferryURL = [[NSString alloc] initWithUTF8String:url];
@@ -131,8 +133,9 @@ var quitHook func()
 // shows Ferry and not a browser. Closing the window keeps Ferry running;
 // clicking the Dock icon or a value on show opens it again. It returns once
 // quit is closed. onQuit is called for Cmd+Q and the Quit menu.
-func nativeWindow(url string, show, quit <-chan struct{}, onQuit func()) bool {
-	quitHook = onQuit
+func nativeWindow(url string, h windowHooks) bool {
+	show, quit := h.show, h.quit
+	quitHook = h.onQuit
 	go func() {
 		for {
 			select {
@@ -146,6 +149,10 @@ func nativeWindow(url string, show, quit <-chan struct{}, onQuit func()) bool {
 	}()
 	cu := C.CString(url)
 	defer C.free(unsafe.Pointer(cu))
-	C.ferryRun(cu)
+	hidden := C.int(0)
+	if h.hidden {
+		hidden = 1
+	}
+	C.ferryRun(cu, hidden)
 	return true
 }

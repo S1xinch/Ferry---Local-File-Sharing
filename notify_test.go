@@ -59,9 +59,9 @@ func TestNotificationsAreGrouped(t *testing.T) {
 
 func TestNotificationTexts(t *testing.T) {
 	cases := map[string]string{
-		transfersNote(1, 0):                     "1 file finished.",
-		transfersNote(4, 1):                     "4 files finished, 1 did not. Open Ferry to see why.",
-		transfersNote(0, 2):                     "2 transfers did not finish. Open Ferry to see why.",
+		transfersNote("en", 1, 0):               "1 file finished.",
+		transfersNote("en", 4, 1):               "4 files finished, 1 did not. Open Ferry to see why.",
+		transfersNote("en", 0, 2):               "2 transfers did not finish. Open Ferry to see why.",
 		shorten(strings.Repeat("ab ", 100), 20): "ab ab ab ab ab ab...",
 	}
 	for got, want := range cases {
@@ -70,7 +70,7 @@ func TestNotificationTexts(t *testing.T) {
 		}
 	}
 	g := &noteGroup{kind: noteTexts, from: "iPad", n: 3}
-	if title, body := g.text(); title != "New texts" || body != "iPad sent you 3 texts." {
+	if title, body := g.text("en"); title != "New texts" || body != "iPad sent you 3 texts." {
 		t.Errorf("grouped texts: %q %q", title, body)
 	}
 }

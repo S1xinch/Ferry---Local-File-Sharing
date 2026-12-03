@@ -9,8 +9,8 @@ func init() {
 const panelHTML = `
 {{define "panel-locked"}}{{template "head"}}<title>Ferry</title></head><body>
 <main style="max-width:460px;padding-top:12vh"><div class="card" style="padding:24px">
-<h1 style="margin:0 0 8px;font-size:20px">Open Ferry again</h1>
-<p class="muted" style="margin:0">This page only works when opened by the Ferry app. Open Ferry from your apps and it will bring you back here.</p>
+<h1 style="margin:0 0 8px;font-size:20px">{{t "Open Ferry again"}}</h1>
+<p class="muted" style="margin:0">{{t "This page only works when opened by the Ferry app. Open Ferry from your apps and it will bring you back here."}}</p>
 </div></main></body></html>{{end}}
 
 {{define "panel"}}{{template "head"}}<title>Ferry</title>
@@ -196,7 +196,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <symbol id="i-folder" viewBox="0 0 16 16"><path d="M1.75 3.5h4.1l1.6 1.6h6.8v7.4H1.75z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
 <symbol id="i-file" viewBox="0 0 16 16"><path d="M3.75 1.75h5.5l3 3v9.5h-8.5zM9.25 1.75v3h3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
 </svg>
-<div id="intro" aria-hidden="true" title="Click to skip">
+<div id="intro" aria-hidden="true" title="{{t "Click to skip"}}">
 <svg viewBox="0 0 420 190">
 <defs><clipPath id="sea"><rect x="96" y="100" width="228" height="40"/></clipPath></defs>
 <g>
@@ -228,123 +228,123 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="app">
 <header>
 <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M11 7.5v17M11 7.5h11M11 16h8"/></svg>Ferry</h1>
-<nav aria-label="Pages" style="display:contents">
-<button type="button" data-go="share" class="on" aria-current="page">Share</button>
-<button type="button" data-go="receive">Receive</button>
-<button type="button" data-go="transfer">Transfer files</button>
+<nav aria-label="{{t "Pages"}}" style="display:contents">
+<button type="button" data-go="share" class="on" aria-current="page">{{t "Share"}}</button>
+<button type="button" data-go="receive">{{t "Receive"}}</button>
+<button type="button" data-go="transfer">{{t "Transfer files"}}</button>
 </nav>
 <span class="grow"></span>
-<button type="button" id="open-settings">Settings</button>
+<button type="button" id="open-settings">{{t "Settings"}}</button>
 </header>
 
 <div class="banner" id="update" hidden><span id="update-text"></span>
-<button type="button" class="primary" id="update-go">Restart to update</button><button type="button" id="update-later">Later</button></div>
+<button type="button" class="primary" id="update-go">{{t "Restart to update"}}</button><button type="button" id="update-later">{{t "Later"}}</button></div>
 
 <main class="page" id="page-share">
 <div class="list">
-<div class="bar"><span class="label" id="preview-label">What visitors see</span><span class="sub grow" id="preview-count"></span><button type="button" class="small" id="preview-refresh">Refresh</button></div>
+<div class="bar"><span class="label" id="preview-label">{{t "What visitors see"}}</span><span class="sub grow" id="preview-count"></span><button type="button" class="small" id="preview-refresh">{{t "Refresh"}}</button></div>
 <div id="preview"></div>
 </div>
 <aside>
 <div id="setup">
-<h2 id="setup-title">Share a folder</h2>
-<div class="sub">Anyone with the link and the PIN can open it in a browser.</div>
+<h2 id="setup-title">{{t "Share a folder"}}</h2>
+<div class="sub">{{t "Anyone with the link and the PIN can open it in a browser."}}</div>
 <p class="hint" id="stopped" hidden></p>
-<div class="seg"><button type="button" data-mode="files">A folder</button><button type="button" data-mode="site">A website</button></div>
+<div class="seg"><button type="button" data-mode="files">{{t "A folder"}}</button><button type="button" data-mode="site">{{t "A website"}}</button></div>
 <div id="files-opts">
-<div class="field"><label for="folder">Folder</label>
-<div class="row"><input type="text" id="folder" placeholder="Choose a folder, or paste its path"><button type="button" id="browse">Browse</button></div></div>
-<div class="choices" role="radiogroup" aria-labelledby="access-label"><span class="flabel" id="access-label">Visitors can</span>
-<label class="check"><input type="radio" name="access" value="view"><span>Open and download files</span></label>
-<label class="check"><input type="radio" name="access" value="upload"><span>Open, download and upload files<span class="hint">Nothing in the folder is ever replaced by an upload.</span></span></label>
-<label class="check"><input type="radio" name="access" value="drop"><span>Only upload files<span class="hint">They cannot see what is in the folder. Handy for collecting photos from a group.</span></span></label>
+<div class="field"><label for="folder">{{t "Folder"}}</label>
+<div class="row"><input type="text" id="folder" placeholder="{{t "Choose a folder, or paste its path"}}"><button type="button" id="browse">{{t "Browse"}}</button></div></div>
+<div class="choices" role="radiogroup" aria-labelledby="access-label"><span class="flabel" id="access-label">{{t "Visitors can"}}</span>
+<label class="check"><input type="radio" name="access" value="view"><span>{{t "Open and download files"}}</span></label>
+<label class="check"><input type="radio" name="access" value="upload"><span>{{t "Open, download and upload files"}}<span class="hint">{{t "Nothing in the folder is ever replaced by an upload."}}</span></span></label>
+<label class="check"><input type="radio" name="access" value="drop"><span>{{t "Only upload files"}}<span class="hint">{{t "They cannot see what is in the folder. Handy for collecting photos from a group."}}</span></span></label>
 </div>
-<label class="check"><input type="checkbox" id="keeppin"><span>Keep the same PIN when sharing starts again<span class="hint">Needed if another computer keeps a copy of this folder up to date.</span></span></label>
+<label class="check"><input type="checkbox" id="keeppin"><span>{{t "Keep the same PIN when sharing starts again"}}<span class="hint">{{t "Needed if another computer keeps a copy of this folder up to date."}}</span></span></label>
 </div>
 <div id="site-opts" hidden>
-<div class="field"><label for="target">Port your website is running on</label>
+<div class="field"><label for="target">{{t "Port your website is running on"}}</label>
 <input type="number" id="target" min="1" max="65535" style="width:140px">
-<p class="hint">Start the website on this computer first. Common ports: 3000, 5173, 8000.</p></div>
+<p class="hint">{{t "Start the website on this computer first. Common ports: 3000, 5173, 8000."}}</p></div>
 </div>
-<label class="check"><input type="checkbox" id="internet"><span>Also allow access from outside this Wi-Fi<span class="hint">Gives a free link that works anywhere. Visitors still need the PIN.</span></span></label>
-<div class="field"><label for="stopafter">Stop sharing by itself</label>
+<label class="check"><input type="checkbox" id="internet"><span>{{t "Also allow access from outside this Wi-Fi"}}<span class="hint">{{t "Gives a free link that works anywhere. Visitors still need the PIN."}}</span></span></label>
+<div class="field"><label for="stopafter">{{t "Stop sharing by itself"}}</label>
 <select id="stopafter" style="width:auto">
-<option value="0">Never, I will stop it</option>
-<option value="15">After 15 minutes</option>
-<option value="60">After 1 hour</option>
-<option value="240">After 4 hours</option>
-<option value="1440">After 1 day</option>
+<option value="0">{{t "Never, I will stop it"}}</option>
+<option value="15">{{t "After 15 minutes"}}</option>
+<option value="60">{{t "After 1 hour"}}</option>
+<option value="240">{{t "After 4 hours"}}</option>
+<option value="1440">{{t "After 1 day"}}</option>
 </select></div>
-<div class="field"><label for="limit">Speed limit</label>
+<div class="field"><label for="limit">{{t "Speed limit"}}</label>
 <select id="limit" style="width:auto">
-<option value="0">No limit</option>
-<option value="1">1 MB a second</option>
-<option value="5">5 MB a second</option>
-<option value="10">10 MB a second</option>
-<option value="25">25 MB a second</option>
+<option value="0">{{t "No limit"}}</option>
+<option value="1">{{t "1 MB a second"}}</option>
+<option value="5">{{t "5 MB a second"}}</option>
+<option value="10">{{t "10 MB a second"}}</option>
+<option value="25">{{t "25 MB a second"}}</option>
 </select>
-<p class="hint">For everyone together. Use it if sharing slows down the internet for others at home.</p></div>
+<p class="hint">{{t "For everyone together. Use it if sharing slows down the internet for others at home."}}</p></div>
 <p class="error" role="alert" id="err" hidden></p>
-<div class="row-btns"><button type="button" class="primary" id="start">Start sharing</button></div>
+<div class="row-btns"><button type="button" class="primary" id="start">{{t "Start sharing"}}</button></div>
 </div>
 
 <div id="live" hidden>
-<div class="state"><span class="dot"></span>Sharing now</div>
+<div class="state"><span class="dot"></span>{{t "Sharing now"}}</div>
 <h2 id="live-name"></h2>
 <div class="sub mono" id="what"></div>
-<div class="stat"><div class="pin">PIN<b id="pin"></b></div><div id="uploads-stat">Uploads<b id="uploads-val"></b></div><div id="ends-stat" hidden>Stops in<b id="ends-val"></b></div></div>
-<p class="hint">Visitors type the PIN when they open the link.</p>
+<div class="stat"><div class="pin">{{t "PIN"}}<b id="pin"></b></div><div id="uploads-stat">{{t "Uploads"}}<b id="uploads-val"></b></div><div id="ends-stat" hidden>{{t "Stops in"}}<b id="ends-val"></b></div></div>
+<p class="hint">{{t "Visitors type the PIN when they open the link."}}</p>
 <div id="links"></div>
 <p class="hint" id="net" hidden></p>
-<p class="hint" style="margin-top:10px">Scanning a code logs in without the PIN, so only show codes to people you trust. Keep this computer awake while sharing.</p>
-<div class="section">Visitors</div>
+<p class="hint" style="margin-top:10px">{{t "Scanning a code logs in without the PIN, so only show codes to people you trust. Keep this computer awake while sharing."}}</p>
+<div class="section">{{t "Visitors"}}</div>
 <table class="log"><tbody id="visitors"></tbody></table>
 <div id="text-box">
-<div class="section">Text</div>
-<textarea id="tnew" rows="2" maxlength="10000" placeholder="Paste a link or a note to show visitors"></textarea>
-<div class="row-btns" style="margin-top:6px"><button type="button" class="small primary" id="tsend">Send</button><button type="button" class="small" id="tclear" hidden>Clear all</button></div>
-<p class="hint">Visitors see texts on their page and, if they can upload, can send you some back. Everyone with the PIN can read them. They are gone when sharing stops.</p>
+<div class="section">{{t "Text"}}</div>
+<textarea id="tnew" rows="2" maxlength="10000" placeholder="{{t "Paste a link or a note to show visitors"}}"></textarea>
+<div class="row-btns" style="margin-top:6px"><button type="button" class="small primary" id="tsend">{{t "Send"}}</button><button type="button" class="small" id="tclear" hidden>{{t "Clear all"}}</button></div>
+<p class="hint">{{t "Visitors see texts on their page and, if they can upload, can send you some back. Everyone with the PIN can read them. They are gone when sharing stops."}}</p>
 <ul class="plain-list" id="texts"></ul>
 </div>
-<div class="section">Recent activity</div>
+<div class="section">{{t "Recent activity"}}</div>
 <table class="log"><tbody id="log"></tbody></table>
-<div class="row-btns"><button type="button" class="danger" id="stop">Stop sharing</button></div>
+<div class="row-btns"><button type="button" class="danger" id="stop">{{t "Stop sharing"}}</button></div>
 </div>
 </aside>
 </main>
 
 <main class="page" id="page-receive">
 <div class="list">
-<div class="bar"><span class="label">Computers on this Wi-Fi</span><span class="sub grow" id="found-sum"></span><button type="button" class="small" id="find">Look again</button></div>
-<table class="files pick" id="found-table" hidden><thead><tr><th style="width:30%">Computer</th><th>Shared folder</th><th class="addr">Address</th></tr></thead><tbody id="found"></tbody></table>
-<div class="empty" id="found-empty">Ferry looks for other computers sharing a folder on this Wi-Fi.</div>
+<div class="bar"><span class="label">{{t "Computers on this Wi-Fi"}}</span><span class="sub grow" id="found-sum"></span><button type="button" class="small" id="find">{{t "Look again"}}</button></div>
+<table class="files pick" id="found-table" hidden><thead><tr><th style="width:30%">{{t "Computer"}}</th><th>{{t "Shared folder"}}</th><th class="addr">{{t "Address"}}</th></tr></thead><tbody id="found"></tbody></table>
+<div class="empty" id="found-empty">{{t "Ferry looks for other computers sharing a folder on this Wi-Fi."}}</div>
 </div>
 <aside>
 <div id="receive-setup">
-<h2>Keep a folder up to date</h2>
-<div class="sub">Copies a folder shared by another Ferry computer and keeps it the same.</div>
-<div class="field"><label for="server">Address of the other computer</label>
-<input type="text" id="server" class="mono" placeholder="For example 192.168.1.20:8080" autocomplete="off" spellcheck="false">
-<p class="hint">Pick a computer from the list, or type the address shown in the Ferry window on it. Both computers need to be on the same Wi-Fi.</p></div>
-<div class="field"><label for="rfolder">Folder to keep up to date</label>
-<div class="row"><input type="text" id="rfolder" placeholder="Choose a folder, or paste its path"><button type="button" id="rbrowse">Browse</button></div></div>
-<div class="field"><label for="rpin">PIN from the other computer</label>
+<h2>{{t "Keep a folder up to date"}}</h2>
+<div class="sub">{{t "Copies a folder shared by another Ferry computer and keeps it the same."}}</div>
+<div class="field"><label for="server">{{t "Address of the other computer"}}</label>
+<input type="text" id="server" class="mono" placeholder="{{t "For example 192.168.1.20:8080"}}" autocomplete="off" spellcheck="false">
+<p class="hint">{{t "Pick a computer from the list, or type the address shown in the Ferry window on it. Both computers need to be on the same Wi-Fi."}}</p></div>
+<div class="field"><label for="rfolder">{{t "Folder to keep up to date"}}</label>
+<div class="row"><input type="text" id="rfolder" placeholder="{{t "Choose a folder, or paste its path"}}"><button type="button" id="rbrowse">{{t "Browse"}}</button></div></div>
+<div class="field"><label for="rpin">{{t "PIN from the other computer"}}</label>
 <input type="text" id="rpin" class="mono" inputmode="numeric" autocomplete="off" maxlength="12" style="width:140px"></div>
-<p class="hint">Files in this folder are kept the same as on the other computer, so changes you make to them here are overwritten. Files removed there move to a folder called .ferry-removed here. Files you put in this folder yourself are left alone.</p>
+<p class="hint">{{t "Files in this folder are kept the same as on the other computer, so changes you make to them here are overwritten. Files removed there move to a folder called .ferry-removed here. Files you put in this folder yourself are left alone."}}</p>
 <p class="error" role="alert" id="rerr" hidden></p>
-<div class="row-btns"><button type="button" class="primary" id="rstart">Start receiving</button></div>
+<div class="row-btns"><button type="button" class="primary" id="rstart">{{t "Start receiving"}}</button></div>
 </div>
 
 <div id="mirror-live" hidden>
 <div class="state" id="mirror-state"></div>
 <h2 id="mirror-name"></h2>
 <div class="sub mono" id="mirror-what"></div>
-<div class="stat"><div>Files there<b id="m-files"></b></div><div>Updated<b id="m-changed"></b></div><div>Moved aside<b id="m-removed"></b></div></div>
+<div class="stat"><div>{{t "Files there"}}<b id="m-files"></b></div><div>{{t "Updated"}}<b id="m-changed"></b></div><div>{{t "Moved aside"}}<b id="m-removed"></b></div></div>
 <p class="hint" id="mirror-status"></p>
-<div class="row-btns"><button type="button" class="danger" id="mirror-stop">Stop receiving</button></div>
+<div class="row-btns"><button type="button" class="danger" id="mirror-stop">{{t "Stop receiving"}}</button></div>
 <div id="removed-box" hidden>
-<div class="section">Replaced and removed</div>
-<p class="hint" style="margin-top:0">Files Ferry moved aside in this folder. Restore puts one back. They are cleared out after 30 days unless you change that in Settings.</p>
+<div class="section">{{t "Replaced and removed"}}</div>
+<p class="hint" style="margin-top:0">{{t "Files Ferry moved aside in this folder. Restore puts one back. They are cleared out after 30 days unless you change that in Settings."}}</p>
 <ul class="plain-list" id="removed-list"></ul>
 </div>
 </div>
@@ -353,25 +353,25 @@ dialog h3{margin:0 0 10px;font-size:16px}
 
 <main class="page" id="page-transfer">
 <div class="connbar">
-<span class="grow sub" id="conn-off">Copy files to and from an FTP or SFTP server, like a website host, a NAS drive or a Raspberry Pi.</span>
-<span class="grow on-line" id="conn-on" hidden><span class="dot"></span><span>Connected to <b id="clabel"></b> <span class="sub" id="cproto-label"></span></span></span>
-<button type="button" class="primary small" id="open-connect">Connect to a server</button>
-<button type="button" class="small" id="disconnect" hidden>Disconnect</button>
+<span class="grow sub" id="conn-off">{{t "Copy files to and from an FTP or SFTP server, like a website host, a NAS drive or a Raspberry Pi."}}</span>
+<span class="grow on-line" id="conn-on" hidden><span class="dot"></span><span>{{t "Connected to"}} <b id="clabel"></b> <span class="sub" id="cproto-label"></span></span></span>
+<button type="button" class="primary small" id="open-connect">{{t "Connect to a server"}}</button>
+<button type="button" class="small" id="disconnect" hidden>{{t "Disconnect"}}</button>
 </div>
 <div class="panes">
 <div class="pane" id="pane-local" data-side="local">
-<div class="pane-head"><span class="label">This computer</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on this computer"><button type="button" class="small" data-act="refresh">Refresh</button></div>
+<div class="pane-head"><span class="label">{{t "This computer"}}</span><button type="button" class="small" data-act="up" title="{{t "Folder above"}}">{{t "Up"}}</button><input type="text" data-act="path" spellcheck="false" aria-label="{{t "Folder on this computer"}}"><button type="button" class="small" data-act="refresh">{{t "Refresh"}}</button></div>
 <div class="pane-list"></div>
-<div class="pane-foot"><button type="button" class="small" data-act="mkdir">New folder</button><button type="button" class="small" data-act="rename">Rename</button><button type="button" class="small danger" data-act="delete">Delete</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">Upload to server</button></div>
+<div class="pane-foot"><button type="button" class="small" data-act="mkdir">{{t "New folder"}}</button><button type="button" class="small" data-act="rename">{{t "Rename"}}</button><button type="button" class="small danger" data-act="delete">{{t "Delete"}}</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">{{t "Upload to server"}}</button></div>
 </div>
 <div class="pane" id="pane-remote" data-side="remote">
-<div class="pane-head"><span class="label">Server</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on the server"><button type="button" class="small" data-act="refresh">Refresh</button></div>
+<div class="pane-head"><span class="label">{{t "Server"}}</span><button type="button" class="small" data-act="up" title="{{t "Folder above"}}">{{t "Up"}}</button><input type="text" data-act="path" spellcheck="false" aria-label="{{t "Folder on the server"}}"><button type="button" class="small" data-act="refresh">{{t "Refresh"}}</button></div>
 <div class="pane-list"></div>
-<div class="pane-foot"><button type="button" class="small" data-act="mkdir">New folder</button><button type="button" class="small" data-act="rename">Rename</button><button type="button" class="small danger" data-act="delete">Delete</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">Download here</button></div>
+<div class="pane-foot"><button type="button" class="small" data-act="mkdir">{{t "New folder"}}</button><button type="button" class="small" data-act="rename">{{t "Rename"}}</button><button type="button" class="small danger" data-act="delete">{{t "Delete"}}</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">{{t "Download here"}}</button></div>
 </div>
 </div>
 <div class="queue" id="xfer-queue" hidden>
-<div class="bar"><h3>Transfers</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-resume" hidden>Resume all</button><button type="button" class="small" id="q-cancel">Cancel all</button><button type="button" class="small" id="q-clear">Clear finished</button></div>
+<div class="bar"><h3>{{t "Transfers"}}</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-resume" hidden>{{t "Resume all"}}</button><button type="button" class="small" id="q-cancel">{{t "Cancel all"}}</button><button type="button" class="small" id="q-clear">{{t "Clear finished"}}</button></div>
 <table class="q"><tbody id="queue"></tbody></table>
 </div>
 </main>
@@ -380,89 +380,103 @@ dialog h3{margin:0 0 10px;font-size:16px}
 </div>
 
 <dialog id="settings"><form method="dialog">
-<div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">Settings</h3><span class="sub" id="prefs-saved"></span></div>
-<div class="section" style="margin-top:4px">Starting Ferry</div>
-<label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
-<div class="section">Notifications</div>
-<p class="hint">Ferry tells you in a notification, unless its window is in front.</p>
-<label class="check"><input type="checkbox" data-note="uploads"><span>Someone sends you files</span></label>
-<label class="check"><input type="checkbox" data-note="texts"><span>Someone sends you a text</span></label>
-<label class="check"><input type="checkbox" data-note="transfers"><span>Transfers that took a while are finished</span></label>
-<label class="check"><input type="checkbox" data-note="update"><span>An update is ready to install</span></label>
-<div class="section">Updates</div>
-<div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
-<button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
+<div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">{{t "Settings"}}</h3><span class="sub" id="prefs-saved"></span></div>
+<div{{if lt (len .Languages) 2}} hidden{{end}}><!-- shown once there is more than English -->
+<div class="section" style="margin-top:4px">{{t "Language"}}</div>
+<div class="field"><select id="language" style="width:auto" aria-label="{{t "Language"}}"><option value="">{{t "Same as this computer"}}</option>{{range .Languages}}<option value="{{.code}}">{{.name}}</option>{{end}}</select></div>
+</div>
+<div class="section">{{t "Starting Ferry"}}</div>
+{{if .ShareMenu}}<label class="check"><input type="checkbox" id="sharemenu"><span>{{t "Show Share with Ferry when I right-click a folder"}}<span class="hint">{{t "In File Explorer. On Windows 11 it is under Show more options."}}</span></span></label>{{end}}
+{{if .Mac}}<p class="hint">{{t "To share a folder from Finder, right-click it and choose Quick Actions or Services, then Share with Ferry."}}</p>{{end}}
+<label class="check"><input type="checkbox" id="openatlogin"><span>{{t "Open Ferry when I sign in to this computer"}}<span class="hint">{{t "Ferry opens its window when you sign in, so it is ready to share."}}</span></span></label>
+<div class="section">{{t "Notifications"}}</div>
+<p class="hint">{{t "Ferry tells you in a notification, unless its window is in front."}}</p>
+<label class="check"><input type="checkbox" data-note="uploads"><span>{{t "Someone sends you files"}}</span></label>
+<label class="check"><input type="checkbox" data-note="texts"><span>{{t "Someone sends you a text"}}</span></label>
+<label class="check"><input type="checkbox" data-note="transfers"><span>{{t "Transfers that took a while are finished"}}</span></label>
+<label class="check"><input type="checkbox" data-note="update"><span>{{t "An update is ready to install"}}</span></label>
+<div class="section">{{t "Updates"}}</div>
+<div style="display:flex;gap:8px;align-items:center"><span class="grow">{{t "This is Ferry {version}." "version" .Version}}</span>
+<button type="button" class="small" id="check">{{t "Check for updates"}}</button><button type="button" class="small primary" id="check-install" hidden>{{t "Restart to update"}}</button></div>
 <p class="hint" id="check-status"></p>
-<label class="check"><input type="checkbox" id="autoupdate"><span>Check for updates automatically<span class="hint">When Ferry opens and every 6 hours while it runs. Nothing is installed until you choose to restart.</span></span></label>
-<div class="section">Network</div>
-<label class="check"><input type="checkbox" id="findable"><span>Let other computers on this Wi-Fi find this one<span class="hint">Only while you share a folder. They still need the PIN to open it.</span></span></label>
-<div class="field"><label for="port">Sharing port</label>
-<input type="number" id="port" min="1024" max="65535" placeholder="Automatic" style="width:160px">
-<p class="hint">Leave empty to pick one automatically. Set a port if you want the address for this computer to stay the same each time. Used the next time sharing starts.</p></div>
+<label class="check"><input type="checkbox" id="autoupdate"><span>{{t "Check for updates automatically"}}<span class="hint">{{t "When Ferry opens and every 6 hours while it runs. Nothing is installed until you choose to restart."}}</span></span></label>
+<div class="section">{{t "Network"}}</div>
+<label class="check"><input type="checkbox" id="findable"><span>{{t "Let other computers on this Wi-Fi find this one"}}<span class="hint">{{t "Only while you share a folder. They still need the PIN to open it."}}</span></span></label>
+<div class="field"><label for="port">{{t "Sharing port"}}</label>
+<input type="number" id="port" min="1024" max="65535" placeholder="{{t "Automatic"}}" style="width:160px">
+<p class="hint">{{t "Leave empty to pick one automatically. Set a port if you want the address for this computer to stay the same each time. Used the next time sharing starts."}}</p></div>
 <p class="error" role="alert" id="prefs-err" hidden></p>
-<div class="section">Receiving</div>
-<label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
-<div class="section">Transfer files</div>
-<div class="field"><label for="parallel">Transfers at the same time</label>
+<div class="section">{{t "Receiving"}}</div>
+<label class="check"><input type="checkbox" id="keepremoved"><span>{{t "Keep replaced and removed files forever"}}<span class="hint">{{t "Otherwise files in .ferry-removed are cleared out after 30 days."}}</span></span></label>
+<div class="section">{{t "Transfer files"}}</div>
+<div class="field"><label for="parallel">{{t "Transfers at the same time"}}</label>
 <select id="parallel" style="width:auto"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
-<p class="hint">More at once is often faster with many small files. Some servers only allow one connection; Ferry notices and slows down by itself.</p></div>
-<div class="section">Trusted servers</div>
-<p class="hint">Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed.</p>
+<p class="hint">{{t "More at once is often faster with many small files. Some servers only allow one connection; Ferry notices and slows down by itself."}}</p></div>
+<div class="section">{{t "Trusted servers"}}</div>
+<p class="hint">{{t "Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed."}}</p>
 <ul class="plain-list" id="trusted"></ul>
-<div class="section">Activity</div>
+<div class="section">{{t "Activity"}}</div>
 <div class="logbox"><table class="log"><tbody id="all-log"></tbody></table></div>
-<div class="section">About</div>
-<p class="hint">Ferry keeps its settings on this computer only. <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">See what changed in each version</a>. Something not working, or an idea? <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/issues/new/choose" target="_blank" rel="noopener">Tell me on GitHub</a>.</p>
-<div style="display:flex;gap:8px;align-items:center"><span class="grow hint" style="margin:0">Reporting a problem? Copy the details and paste them into your message. Login codes and your user folder name are left out.</span><button type="button" class="small" id="copy-details">Copy details</button></div>
-<div class="dlg-btns"><button type="button" class="danger" id="quit">Quit Ferry</button><span class="grow"></span><button class="primary" value="done">Done</button></div>
+<div class="section">{{t "About"}}</div>
+<p class="hint">{{t "Ferry keeps its settings on this computer only."}} <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">{{t "See what changed in each version"}}</a>. {{t "Something not working, or an idea?"}} <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/issues/new/choose" target="_blank" rel="noopener">{{t "Tell me on GitHub"}}</a>.</p>
+<div style="display:flex;gap:8px;align-items:center"><span class="grow hint" style="margin:0">{{t "Reporting a problem? Copy the details and paste them into your message. Login codes and your user folder name are left out."}}</span><button type="button" class="small" id="copy-details">{{t "Copy details"}}</button></div>
+<div class="dlg-btns"><button type="button" class="danger" id="quit">{{t "Quit Ferry"}}</button><span class="grow"></span><button class="primary" value="done">{{t "Done"}}</button></div>
 </form></dialog>
 
 <dialog id="connect-dlg"><form id="cform" autocomplete="off">
-<h3>Connect to a server</h3>
-<div class="field"><label for="cproto">Kind of server</label>
+<h3>{{t "Connect to a server"}}</h3>
+<div class="field"><label for="cproto">{{t "Kind of server"}}</label>
 <select id="cproto">
-<option value="sftp">SFTP (SSH)</option>
-<option value="ftpes">FTP over TLS</option>
-<option value="ftps">FTPS (implicit TLS)</option>
-<option value="ftp">FTP, not encrypted</option>
+<option value="sftp">{{t "SFTP (SSH)"}}</option>
+<option value="ftpes">{{t "FTP over TLS"}}</option>
+<option value="ftps">{{t "FTPS (implicit TLS)"}}</option>
+<option value="ftp">{{t "FTP, not encrypted"}}</option>
 </select>
 <p class="hint" id="cproto-hint"></p></div>
-<div class="two port"><div class="field"><label for="chost">Server</label><input type="text" id="chost" placeholder="ftp.example.com" spellcheck="false"></div>
-<div class="field"><label for="cport">Port</label><input type="number" id="cport" min="1" max="65535" placeholder="22"></div></div>
-<div class="two"><div class="field"><label for="cuser">User name</label><input type="text" id="cuser" spellcheck="false" autocapitalize="off"></div>
-<div class="field"><label for="cpass">Password</label><input type="password" id="cpass"></div></div>
-<label class="check"><input type="checkbox" id="cremember"><span>Remember password<span class="hint" id="cremember-hint">Kept in this computer's own password store, not in Ferry's files.</span></span></label>
-<div id="recent-box" hidden><div class="section" style="margin-top:4px">Recent connections</div>
+<div class="two port"><div class="field"><label for="chost">{{t "Server"}}</label><input type="text" id="chost" placeholder="ftp.example.com" spellcheck="false"></div>
+<div class="field"><label for="cport">{{t "Port"}}</label><input type="number" id="cport" min="1" max="65535" placeholder="22"></div></div>
+<div class="two"><div class="field"><label for="cuser">{{t "User name"}}</label><input type="text" id="cuser" spellcheck="false" autocapitalize="off"></div>
+<div class="field"><label for="cpass">{{t "Password"}}</label><input type="password" id="cpass"></div></div>
+<label class="check"><input type="checkbox" id="cremember"><span>{{t "Remember password"}}<span class="hint" id="cremember-hint">{{t "Kept in this computer's own password store, not in Ferry's files."}}</span></span></label>
+<div id="recent-box" hidden><div class="section" style="margin-top:4px">{{t "Recent connections"}}</div>
 <div class="recent" id="recent"></div>
-<p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. A connection marked Saved connects in one click.</p></div>
+<p class="hint" style="margin-top:6px">{{t "Ferry remembers the server, user name and last folder. A connection marked Saved connects in one click."}}</p></div>
 <p class="error" role="alert" id="connect-err" hidden></p>
-<div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">Cancel</button><button type="submit" class="primary" id="connect">Connect</button></div>
+<div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">{{t "Cancel"}}</button><button type="submit" class="primary" id="connect">{{t "Connect"}}</button></div>
 </form></dialog>
 
 <dialog id="trust-dlg"><form method="dialog">
-<h3 id="trust-title">New server</h3>
+<h3 id="trust-title">{{t "New server"}}</h3>
 <p id="trust-text" style="margin:0"></p>
 <div class="fp" id="trust-fp"></div>
-<p class="hint">Only trust it if this is the server you meant to reach. Ferry remembers your answer and warns you if this ever changes.</p>
-<div class="dlg-btns"><span class="grow"></span><button type="button" id="trust-no">Cancel</button><button type="button" class="primary" id="trust-yes">Trust and connect</button></div>
+<p class="hint">{{t "Only trust it if this is the server you meant to reach. Ferry remembers your answer and warns you if this ever changes."}}</p>
+<div class="dlg-btns"><span class="grow"></span><button type="button" id="trust-no">{{t "Cancel"}}</button><button type="button" class="primary" id="trust-yes">{{t "Trust and connect"}}</button></div>
 </form></dialog>
 
 <dialog id="ask"><form onsubmit="return false">
 <h3 id="ask-title"></h3>
 <p id="ask-text" style="margin:0;white-space:pre-line"></p>
 <input type="text" id="ask-input" spellcheck="false" style="width:100%;margin-top:10px" aria-labelledby="ask-title" hidden>
-<div class="dlg-btns"><span class="grow"></span><button type="button" id="ask-no">Cancel</button><button type="button" id="ask-ok">OK</button></div>
+<div class="dlg-btns"><span class="grow"></span><button type="button" id="ask-no">{{t "Cancel"}}</button><button type="button" id="ask-ok">{{t "OK"}}</button></div>
 </form></dialog>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<div id="offline"><div><b>Ferry is not running</b><p id="offline-text" style="margin:6px 0 0"></p></div></div>
+<div id="offline"><div><b>{{t "Ferry is not running"}}</b><p id="offline-text" style="margin:6px 0 0"></p></div></div>
 
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var version = {{.Version}};
+// Text in the window's language; see i18n.go. T("{n} files", {n: 3}).
+var WORDS = {{words}};
+function T(s, v) {
+  var o = WORDS[s] || s;
+  if (v) Object.keys(v).forEach(function (k) { o = o.split("{" + k + "}").join(v[k]); });
+  return o;
+}
+function Tn(n, one, many) { return n === 1 ? T(one) : T(many, {n: n}); }
 var mode = "files", formFilled = false, firstRender = true, lastLinks = "", running = false, receiving = false, last = null;
 var previewFolder = "", closing = "", laterVersion = "", lastActivity = "", visitorsKey = "", textsKey = "", lastTextId = -1;
-var BADGE_LOW = '<span class="badge low"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2L11.2 10.5H0.8Z" fill="currentColor" opacity=".25"/><path d="M6 4.3v3M6 8.9v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>Waiting</span>';
+var BADGE_LOW = '<span class="badge low"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.2L11.2 10.5H0.8Z" fill="currentColor" opacity=".25"/><path d="M6 4.3v3M6 8.9v.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>' + T("Waiting") + '</span>';
 var ICON_OUT = '<svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="5.5" fill="currentColor" opacity=".25"/><path d="M3.8 3.8l4.4 4.4M8.2 3.8L3.8 8.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
 
 function cap(s) { return s ? s.charAt(0).toUpperCase() + s.slice(1) : ""; }
@@ -482,7 +496,7 @@ function call(path, body) {
     headers: {"X-Ferry": "1", "Content-Type": "application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(function (r) {
-    return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Something went wrong"); return j; });
+    return r.json().then(function (j) { if (!r.ok) throw new Error(T(cap(j.error)) || T("Something went wrong")); return j; });
   });
 }
 
@@ -518,7 +532,7 @@ function ask(o) {
     $("ask-text").hidden = !o.text;
     input.hidden = !typed;
     input.value = o.value || "";
-    ok.textContent = o.ok || "OK";
+    ok.textContent = o.ok || T("OK");
     ok.className = o.danger ? "danger" : "primary";
     ok.onclick = function () { finish(true); };
     input.onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); finish(true); } };
@@ -552,12 +566,12 @@ document.querySelectorAll("[data-go]").forEach(function (b) { b.onclick = functi
 function renderFoot(s) {
   var f = $("foot"), parts = [], mr = s.mirror;
   var active = ((s.remote && s.remote.transfers) || []).filter(function (t) { return t.state === "queued" || t.state === "running"; }).length;
-  if (s.running) parts.push("Sharing " + (s.settings.mode === "site" ? "a website" : base(s.what)));
-  if (mr) parts.push(mr.lastError ? "Receiving, waiting to reconnect" : "Receiving into " + base(mr.folder));
-  if (active) parts.push(active + (active === 1 ? " transfer" : " transfers") + " to go");
-  if (!parts.length) parts.push("Not sharing");
-  parts.push("Version " + version);
-  if (page === "transfer") parts.push("Click to select, double-click a folder to open it, drag files from one side to the other, shift-click for a range");
+  if (s.running) parts.push(s.settings.mode === "site" ? T("Sharing a website") : T("Sharing {name}", {name: base(s.what)}));
+  if (mr) parts.push(mr.lastError ? T("Receiving, waiting to reconnect") : T("Receiving into {name}", {name: base(mr.folder)}));
+  if (active) parts.push(Tn(active, "1 transfer to go", "{n} transfers to go"));
+  if (!parts.length) parts.push(T("Not sharing"));
+  parts.push(T("Version {version}", {version: version}));
+  if (page === "transfer") parts.push(T("Click to select, double-click a folder to open it, drag files from one side to the other, shift-click for a range"));
   f.textContent = "";
   if (s.running || (mr && !mr.lastError)) f.appendChild(el("span", "dot"));
   f.appendChild(el("span", "", parts.join(" \u00a0|\u00a0 ")));
@@ -572,7 +586,7 @@ function setMode(m) {
   });
   $("files-opts").hidden = m !== "files";
   $("site-opts").hidden = m !== "site";
-  $("setup-title").textContent = m === "site" ? "Share a website" : "Share a folder";
+  $("setup-title").textContent = m === "site" ? T("Share a website") : T("Share a folder");
   showPreview();
 }
 document.querySelectorAll(".seg button").forEach(function (b) { b.onclick = function () { setMode(b.dataset.mode); }; });
@@ -606,21 +620,21 @@ function showPreview(force) {
   var key = site ? "site:" + port : "folder:" + folder;
   // In a drop box visitors see none of this, but it is still useful here.
   var drop = !site && (running ? !!last.settings.dropOnly : access() === "drop");
-  $("preview-label").textContent = drop ? "In this folder" : "What visitors see";
+  $("preview-label").textContent = drop ? T("In this folder") : T("What visitors see");
   if (!force && key === previewKey) return;
   previewKey = key;
   var box = $("preview"), seq = ++previewSeq;
   function message(text) { box.textContent = ""; box.appendChild(el("div", "empty", text)); $("preview-count").textContent = ""; }
   $("preview-refresh").hidden = site;
-  if (site) { message(port ? "Visitors see the website running on port " + port + " of this computer." : "Type the port your website is running on."); return; }
-  if (!folder) { message("Choose a folder to see what visitors will see."); return; }
+  if (site) { message(port ? T("Visitors see the website running on port {port} of this computer.", {port: port}) : T("Type the port your website is running on.")); return; }
+  if (!folder) { message(T("Choose a folder to see what visitors will see.")); return; }
   call("/api/local/list", {path: folder, name: ""}).then(function (l) {
     if (seq !== previewSeq) return;
     var es = l.entries || [];
-    $("preview-count").textContent = es.length + (es.length === 1 ? " item" : " items") + (drop ? ", visitors cannot see them" : "");
-    if (!es.length) { box.textContent = ""; box.appendChild(el("div", "empty", "This folder is empty.")); return; }
+    $("preview-count").textContent = Tn(es.length, "1 item", "{n} items") + (drop ? T(", visitors cannot see them") : "");
+    if (!es.length) { box.textContent = ""; box.appendChild(el("div", "empty", T("This folder is empty."))); return; }
     var table = el("table", "files"), head = el("thead"), hr = el("tr"), body = el("tbody");
-    [["Name", ""], ["Size", "sz num"], ["Modified", "dt num"]].forEach(function (h) { hr.appendChild(el("th", h[1], h[0])); });
+    [[T("Name"), ""], [T("Size"), "sz num"], [T("Modified"), "dt num"]].forEach(function (h) { hr.appendChild(el("th", h[1], h[0])); });
     head.appendChild(hr);
     table.appendChild(head);
     es.forEach(function (e) {
@@ -666,9 +680,9 @@ function copyText(text, done) {
   }
   var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).catch(fallback) : Promise.resolve().then(fallback);
   return p.then(function () { if (done) toast(done); return true; },
-    function () { toast("Could not copy. Select it and copy it yourself.", true); return false; });
+    function () { toast(T("Could not copy. Select it and copy it yourself."), true); return false; });
 }
-function copyLink(url) { copyText(url, "Link copied"); }
+function copyLink(url) { copyText(url, T("Link copied")); }
 
 // linkify adds text to box with web addresses as links.
 function linkify(box, text) {
@@ -681,8 +695,8 @@ function linkify(box, text) {
 // fmtLeft turns seconds into "45 min" or "3 h 10 min".
 function fmtLeft(sec) {
   var m = Math.ceil(sec / 60);
-  if (m < 60) return m + " min";
-  return Math.floor(m / 60) + " h" + (m % 60 ? " " + (m % 60) + " min" : "");
+  if (m < 60) return T("{m} min", {m: m});
+  return m % 60 ? T("{h} h {m} min", {h: Math.floor(m / 60), m: m % 60}) : T("{h} h", {h: Math.floor(m / 60)});
 }
 
 function renderVisitors(list) {
@@ -691,7 +705,7 @@ function renderVisitors(list) {
   visitorsKey = key;
   var body = $("visitors");
   body.textContent = "";
-  if (!list.length) list = [{seen: "", device: "Nobody has opened it yet."}];
+  if (!list.length) list = [{seen: "", device: T("Nobody has opened it yet.")}];
   list.slice(0, 10).forEach(function (v) {
     var tr = el("tr");
     tr.appendChild(el("td", "", cap(v.seen)));
@@ -704,7 +718,7 @@ function renderTexts(list) {
   $("tclear").hidden = !list.length;
   // Say so when a visitor sends something, but not for texts already there.
   var newest = list.length ? list[0].id : 0;
-  if (lastTextId >= 0 && newest > lastTextId && !list[0].host) toast("New text from " + list[0].from);
+  if (lastTextId >= 0 && newest > lastTextId && !list[0].host) toast(T("New text from {name}", {name: list[0].from}));
   lastTextId = newest;
   var key = list.map(function (t) { return t.id; }).join(",");
   if (key === textsKey) return;
@@ -713,12 +727,12 @@ function renderTexts(list) {
   box.textContent = "";
   list.forEach(function (t) {
     var li = el("li", "tmsg"), left = el("div"), body = el("div", "ttext");
-    left.appendChild(el("div", "sub", (t.host ? "You" : t.from) + ", " + t.time));
+    left.appendChild(el("div", "sub", (t.host ? T("You") : t.from) + ", " + t.time));
     linkify(body, t.text);
     left.appendChild(body);
-    var copy = el("button", "small", "Copy");
+    var copy = el("button", "small", T("Copy"));
     copy.type = "button";
-    copy.onclick = function () { copyText(t.text, "Text copied"); };
+    copy.onclick = function () { copyText(t.text, T("Text copied")); };
     li.appendChild(left);
     li.appendChild(copy);
     box.appendChild(li);
@@ -736,7 +750,7 @@ function sendText() {
 $("tsend").onclick = sendText;
 $("tnew").onkeydown = function (ev) { if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); sendText(); } };
 $("tclear").onclick = function () {
-  ask({title: "Clear all texts?", text: "Visitors will not see them any more.", ok: "Clear all", danger: true})
+  ask({title: T("Clear all texts?"), text: T("Visitors will not see them any more."), ok: T("Clear all"), danger: true})
     .then(function (yes) { if (yes) call("/api/text/clear", {}).then(refresh); });
 };
 
@@ -747,17 +761,17 @@ function renderLinks(links) {
   var box = $("links");
   box.textContent = "";
   links.forEach(function (l) {
-    box.appendChild(el("div", "section", l.label));
+    box.appendChild(el("div", "section", T(l.label)));
     var row = el("div", "linkrow"), left = el("div");
     left.appendChild(el("div", "url", l.url));
-    var copy = el("button", "small", "Copy link");
+    var copy = el("button", "small", T("Copy link"));
     copy.type = "button";
     copy.onclick = function () { copyLink(l.url); };
     left.appendChild(copy);
     row.appendChild(left);
     var img = el("img");
     img.src = l.qr;
-    img.alt = "QR code for the " + l.label + " link";
+    img.alt = T("QR code for the {label} link", {label: T(l.label)});
     row.appendChild(img);
     box.appendChild(row);
   });
@@ -765,7 +779,7 @@ function renderLinks(links) {
 
 function drawLog(tbody, lines, n) {
   tbody.textContent = "";
-  if (!lines.length) lines = ["Nothing yet."];
+  if (!lines.length) lines = [T("Nothing yet.")];
   lines.slice(0, n).forEach(function (line) {
     var i = line.indexOf("  "), tr = el("tr");
     tr.appendChild(el("td", "", i > 0 ? line.slice(0, i) : ""));
@@ -778,7 +792,7 @@ function drawLog(tbody, lines, n) {
 var found = [];
 function findComputers() {
   $("find").disabled = true;
-  $("found-sum").textContent = "Looking...";
+  $("found-sum").textContent = T("Looking...");
   call("/api/discover", {}).then(function (r) { found = r.computers || []; drawFound(); })
     .catch(function (e) { found = []; drawFound(cap(e.message)); })
     .finally(function () { $("find").disabled = false; });
@@ -787,10 +801,10 @@ $("find").onclick = findComputers;
 
 function drawFound(errMsg) {
   var n = found.length, body = $("found");
-  $("found-sum").textContent = errMsg ? "" : n ? n + (n === 1 ? " computer found" : " computers found") : "None found";
+  $("found-sum").textContent = errMsg ? "" : n ? Tn(n, "1 computer found", "{n} computers found") : T("None found");
   $("found-table").hidden = !n;
   $("found-empty").hidden = !!n;
-  $("found-empty").textContent = errMsg || "No Ferry computers answered. Check that both are on the same Wi-Fi, that the other one is sharing a folder, and that its firewall lets Ferry in. You can also type the address shown on the other computer.";
+  $("found-empty").textContent = errMsg || T("No Ferry computers answered. Check that both are on the same Wi-Fi, that the other one is sharing a folder, and that its firewall lets Ferry in. You can also type the address shown on the other computer.");
   body.textContent = "";
   found.forEach(function (c) {
     var tr = el("tr", $("server").value.trim() === c.addr ? "sel" : "");
@@ -803,7 +817,7 @@ function drawFound(errMsg) {
     // Reachable with the keyboard too: Tab to the row, Enter or Space picks it.
     tr.tabIndex = 0;
     tr.setAttribute("role", "button");
-    tr.setAttribute("aria-label", "Receive from " + c.name + ", " + c.folder);
+    tr.setAttribute("aria-label", T("Receive from {name}, {folder}", {name: c.name, folder: c.folder}));
     tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tr.onclick(); } };
     body.appendChild(tr);
   });
@@ -814,11 +828,11 @@ $("rstart").onclick = function () {
   showError("rerr", "");
   var b = $("rstart");
   b.disabled = true;
-  b.textContent = "Connecting...";
+  b.textContent = T("Connecting...");
   call("/api/start", {mode: "receive", server: $("server").value, mirrorFolder: $("rfolder").value, receivePin: $("rpin").value})
     .then(function () { $("rpin").value = ""; return refresh(); })
     .catch(function (e) { showError("rerr", e.message); })
-    .finally(function () { b.disabled = false; b.textContent = "Start receiving"; });
+    .finally(function () { b.disabled = false; b.textContent = T("Start receiving"); });
 };
 $("mirror-stop").onclick = function () { call("/api/mirror/stop", {}).then(refresh); };
 
@@ -827,17 +841,17 @@ function renderMirror(mr) {
   $("receive-setup").hidden = !!mr;
   $("mirror-live").hidden = !mr;
   if (!mr) return;
-  $("mirror-state").innerHTML = mr.lastError ? BADGE_LOW : '<span class="dot"></span>Receiving now';
+  $("mirror-state").innerHTML = mr.lastError ? BADGE_LOW : '<span class="dot"></span>' + T("Receiving now");
   $("mirror-name").textContent = base(mr.folder);
-  $("mirror-what").textContent = "From " + mr.server + " into " + mr.folder;
+  $("mirror-what").textContent = T("From {server} into {folder}", {server: mr.server, folder: mr.folder});
   $("m-files").textContent = mr.lastSync ? mr.files : "-";
   $("m-changed").textContent = mr.lastSync ? mr.changed : "-";
   $("m-removed").textContent = mr.lastSync ? mr.removed : "-";
   var st = $("mirror-status");
   st.className = mr.lastError ? "hint lowtxt" : "hint";
-  st.textContent = mr.lastError ? "Waiting to reconnect: " + mr.lastError
-    : mr.lastSync ? "Last checked " + mr.lastSync + ". Updated and moved aside count the files changed at that check."
-    : "Connecting...";
+  st.textContent = mr.lastError ? T("Waiting to reconnect: {why}", {why: mr.lastError})
+    : mr.lastSync ? T("Last checked {time}. Updated and moved aside count the files changed at that check.", {time: mr.lastSync})
+    : T("Connecting...");
   if (mr.lastSync !== removedKey) { removedKey = mr.lastSync; loadRemoved(); }
 }
 
@@ -852,13 +866,13 @@ function loadRemoved() {
       var li = el("li"), info = el("span", "grow");
       info.appendChild(el("span", "", f.path));
       info.appendChild(el("span", "sub", " " + f.when + ", " + fmtSize(f.size)));
-      var b = el("button", "small", "Restore");
+      var b = el("button", "small", T("Restore"));
       b.type = "button";
-      b.setAttribute("aria-label", "Restore " + f.path);
+      b.setAttribute("aria-label", T("Restore {name}", {name: f.path}));
       b.onclick = function () {
         b.disabled = true;
         call("/api/mirror/restore", {stamp: f.stamp, path: f.path}).then(function (r) {
-          toast(r.path === f.path ? "Restored " + f.path : "Restored as " + r.path + ", because the other computer still has a file called " + base(f.path));
+          toast(r.path === f.path ? T("Restored {name}", {name: f.path}) : T("Restored as {name}, because the other computer still has a file called {other}", {name: r.path, other: base(f.path)}));
           loadRemoved();
         }).catch(function (e) { b.disabled = false; toast(e.message, true); });
       };
@@ -871,26 +885,26 @@ function loadRemoved() {
 
 /* ---------- updates, settings, quit ---------- */
 $("quit").onclick = function () {
-  askIf(running || receiving || xfer.busy, {title: "Quit Ferry?", text: "Quitting stops sharing, receiving and any transfers.", ok: "Quit Ferry", danger: true})
+  askIf(running || receiving || xfer.busy, {title: T("Quit Ferry?"), text: T("Quitting stops sharing, receiving and any transfers."), ok: T("Quit Ferry"), danger: true})
     .then(function (yes) {
       if (!yes) return;
-      closing = "Ferry has closed. You can close this window.";
+      closing = T("Ferry has closed. You can close this window.");
       call("/api/quit", {}).finally(function () { offline(closing); });
     });
 };
 
 $("update-go").onclick = function () {
-  askIf(running, {title: "Update now?", text: "Updating restarts Ferry and stops sharing.", ok: "Restart to update"})
+  askIf(running, {title: T("Update now?"), text: T("Updating restarts Ferry and stops sharing."), ok: T("Restart to update")})
     .then(function (yes) { if (yes) updateNow(); });
 };
 function updateNow() {
   $("update-go").disabled = true;
-  closing = "Ferry is restarting with the new version. Its window will open in a moment.";
+  closing = T("Ferry is restarting with the new version. Its window will open in a moment.");
   call("/api/update", {}).then(function () { offline(closing); }).catch(function (e) {
     $("update-go").disabled = false;
     // A network error here means Ferry closed partway through.
     var msg = e instanceof TypeError
-      ? "Ferry closed while updating. Open Ferry again. If it still shows the old version, download the new one from GitHub."
+      ? T("Ferry closed while updating. Open Ferry again. If it still shows the old version, download the new one from GitHub.")
       : cap(e.message);
     closing = e instanceof TypeError ? msg : "";
     $("update-text").textContent = msg;
@@ -904,13 +918,13 @@ $("open-settings").onclick = function () { $("settings").showModal(); };
 
 // Copy details: the version and recent log lines, for a bug report.
 $("copy-details").onclick = function () {
-  call("/api/details", {}).then(function (j) { return copyText(j.text, "Details copied. Paste them into your message on GitHub."); })
+  call("/api/details", {}).then(function (j) { return copyText(j.text, T("Details copied. Paste them into your message on GitHub.")); })
     .catch(function (e) { toast(e.message, true); });
 };
 
 $("check").onclick = function () {
   $("check").disabled = true;
-  $("check-status").textContent = "Checking...";
+  $("check-status").textContent = T("Checking...");
   call("/api/update/check", {}).then(refresh).catch(function (e) {
     $("check").disabled = false;
     $("check-status").textContent = cap(e.message);
@@ -928,9 +942,11 @@ function savePrefs() {
     openAtLogin: $("openatlogin").checked,
     transfers: parseInt($("parallel").value, 10) || 0,
     quiet: quietNotes(),
+    language: $("language").value,
+    hideShareMenu: $("sharemenu") ? !$("sharemenu").checked : false,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
-    $("prefs-saved").textContent = "Saved";
+    $("prefs-saved").textContent = T("Saved");
     clearTimeout(savedTimer);
     savedTimer = setTimeout(function () { $("prefs-saved").textContent = ""; }, 1500);
   }).catch(function (e) {
@@ -948,6 +964,11 @@ $("openatlogin").onchange = function () {
 };
 $("port").onchange = savePrefsQuiet;
 $("parallel").onchange = savePrefsQuiet;
+// A new language needs the window drawn again in it.
+if ($("sharemenu")) $("sharemenu").onchange = function () {
+  savePrefs().catch(function () { $("sharemenu").checked = !$("sharemenu").checked; });
+};
+$("language").onchange = function () { savePrefs().then(function () { location.replace("/"); }).catch(function () {}); };
 function noteBoxes() { return Array.prototype.slice.call(document.querySelectorAll("[data-note]")); }
 function quietNotes() {
   var q = {};
@@ -965,6 +986,8 @@ function renderSettings(s) {
     $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
     $("parallel").value = String(p.transfers || 2);
+    $("language").value = p.language || "";
+    if ($("sharemenu")) $("sharemenu").checked = !p.hideShareMenu;
     noteBoxes().forEach(function (b) { b.checked = !(p.quiet || {})[b.dataset.note]; });
     prefsFilled = true;
   }
@@ -982,12 +1005,12 @@ var xfer = {
   remote: {path: "", up: "", entries: [], sel: {}, anchor: -1, loaded: false}
 };
 var protoHints = {
-  sftp: "Works with most Linux servers, NAS drives and Raspberry Pis. Leave the password empty to use your SSH key.",
-  ftpes: "Regular FTP with the connection encrypted. The best choice for most web hosts.",
-  ftps: "An older way of encrypting FTP. Use it if your host says “implicit”.",
-  ftp: "Nothing is encrypted, including your password. Only use this on your own network."
+  sftp: T("Works with most Linux servers, NAS drives and Raspberry Pis. Leave the password empty to use your SSH key."),
+  ftpes: T("Regular FTP with the connection encrypted. The best choice for most web hosts."),
+  ftps: T("An older way of encrypting FTP. Use it if your host says “implicit”."),
+  ftp: T("Nothing is encrypted, including your password. Only use this on your own network.")
 };
-var protoNames = {sftp: "SFTP", ftpes: "FTP over TLS", ftps: "FTPS, implicit TLS", ftp: "FTP, not encrypted"};
+var protoNames = {sftp: "SFTP", ftpes: T("FTP over TLS"), ftps: T("FTPS, implicit TLS"), ftp: T("FTP, not encrypted")};
 var defaultPorts = {sftp: 22, ftpes: 21, ftps: 990, ftp: 21};
 
 function xerr(msg) { if (msg) toast(msg, true); }
@@ -1012,7 +1035,7 @@ function connectNow(trust) {
   connErr("");
   var btn = $("connect");
   btn.disabled = true;
-  btn.textContent = "Connecting...";
+  btn.textContent = T("Connecting...");
   var body = {
     protocol: $("cproto").value, host: $("chost").value.trim(),
     port: parseInt($("cport").value, 10) || 0, user: $("cuser").value.trim(),
@@ -1022,10 +1045,10 @@ function connectNow(trust) {
     if (r.needsTrust) {
       xfer.pendingTrust = r.fingerprint;
       var ssh = r.kind === "ssh";
-      $("trust-title").textContent = "New server";
+      $("trust-title").textContent = T("New server");
       $("trust-text").textContent = ssh
-        ? "This is the first time Ferry has connected to " + r.host + ". To be sure it is the right server, you can compare its key fingerprint with the one shown by the server's owner or control panel."
-        : r.host + " uses a certificate that no known authority vouches for. That is normal for home servers and NAS drives, but check the fingerprint if you can.";
+        ? T("This is the first time Ferry has connected to {host}. To be sure it is the right server, you can compare its key fingerprint with the one shown by the server's owner or control panel.", {host: r.host})
+        : T("{host} uses a certificate that no known authority vouches for. That is normal for home servers and NAS drives, but check the fingerprint if you can.", {host: r.host});
       $("trust-fp").textContent = r.fingerprint;
       $("trust-dlg").showModal();
       return;
@@ -1033,18 +1056,18 @@ function connectNow(trust) {
     $("trust-dlg").close();
     $("connect-dlg").close();
     $("cpass").value = "";
-    if (r.warning) toast(r.warning, true);
+    if (r.warning) toast(T(cap(r.warning)), true);
     xfer.remote.loaded = false;
     return refresh().then(function () { loadPane("remote", r.path); });
   }).catch(function (e) { connErr(e.message); })
-    .finally(function () { btn.disabled = false; btn.textContent = "Connect"; });
+    .finally(function () { btn.disabled = false; btn.textContent = T("Connect"); });
 }
 $("cform").onsubmit = function (ev) { ev.preventDefault(); connectNow(""); };
 $("trust-yes").onclick = function () { $("trust-dlg").close(); connectNow(xfer.pendingTrust); };
 $("trust-no").onclick = function () { $("trust-dlg").close(); xfer.pendingTrust = null; };
 
 $("disconnect").onclick = function () {
-  askIf(xfer.busy, {title: "Disconnect?", text: "Transfers are still running. Disconnecting cancels them.", ok: "Disconnect", danger: true})
+  askIf(xfer.busy, {title: T("Disconnect?"), text: T("Transfers are still running. Disconnecting cancels them."), ok: T("Disconnect"), danger: true})
     .then(function (yes) { if (yes) call("/api/remote/disconnect", {}).then(refresh); });
 };
 
@@ -1055,7 +1078,7 @@ function fillFromRecent(r) {
   $("cport").value = r.port === defaultPorts[r.protocol] ? "" : r.port;
   $("cuser").value = r.user;
   $("cpass").value = "";
-  $("cpass").placeholder = r.saved ? "Saved" : "";
+  $("cpass").placeholder = r.saved ? T("Saved") : "";
   $("cremember").checked = !!r.saved;
   connErr("");
   // With a saved password there is nothing to type, so connect straight away.
@@ -1072,14 +1095,14 @@ function renderRecent(list) {
   $("recent-box").hidden = !list.length;
   list.forEach(function (r) {
     var item = el("span", "item");
-    var pick = el("button", "", r.label + (r.saved ? " (Saved)" : ""));
+    var pick = el("button", "", r.label + (r.saved ? " (" + T("Saved") + ")" : ""));
     pick.type = "button";
-    pick.title = r.saved ? "Connect with the saved password" : "Fill in this connection";
+    pick.title = r.saved ? T("Connect with the saved password") : T("Fill in this connection");
     pick.onclick = function () { fillFromRecent(r); };
     var x = el("button", "", "×");
     x.type = "button";
-    x.title = "Forget " + r.label;
-    x.setAttribute("aria-label", "Forget " + r.label);
+    x.title = T("Forget {name}", {name: r.label});
+    x.setAttribute("aria-label", x.title);
     x.onclick = function () { call("/api/remote/forget", {key: r.key}).then(refresh); };
     item.appendChild(pick);
     item.appendChild(x);
@@ -1115,7 +1138,7 @@ function paneMessage(side, msg) {
 function loadPane(side, p, name) {
   var url = side === "local" ? "/api/local/list" : "/api/remote/list";
   var body = side === "local" ? {path: p, name: name || ""} : {path: name ? joinRemote(p, name) : p};
-  if (side === "remote" && !xfer.connected) { paneMessage("remote", "Connect to a server to see its files."); return Promise.resolve(); }
+  if (side === "remote" && !xfer.connected) { paneMessage("remote", T("Connect to a server to see its files.")); return Promise.resolve(); }
   return call(url, body).then(function (l) {
     var st = xfer[side];
     var keep = st.path === l.path ? st.sel : {};
@@ -1139,7 +1162,7 @@ function selected(side) {
 function updateButtons(side) {
   var st = xfer[side], n = selected(side).length, other = side === "local" ? "remote" : "local";
   var files = st.entries.length;
-  pane(side).querySelector(".count").textContent = !st.loaded ? "" : n ? n + " selected" : files + (files === 1 ? " item" : " items");
+  pane(side).querySelector(".count").textContent = !st.loaded ? "" : n ? T("{n} selected", {n: n}) : Tn(files, "1 item", "{n} items");
   var canSend = n > 0 && xfer.connected && xfer[other].loaded && xfer.local.path !== ":drives";
   q(side, "send").disabled = !canSend;
   q(side, "up").disabled = !st.up;
@@ -1155,20 +1178,20 @@ function drawPane(side) {
   // Redrawing replaces the rows; keep keyboard focus on the same row.
   var focusAt = Array.prototype.indexOf.call(pane(side).querySelectorAll(".pane-list input[type=checkbox]"), document.activeElement);
   if (document.activeElement !== input) {
-    input.value = st.path === ":drives" ? "Drives" : st.path;
+    input.value = st.path === ":drives" ? T("Drives") : st.path;
     input.scrollLeft = input.scrollWidth; // keep the folder's own name in view
   }
   var list = pane(side).querySelector(".pane-list");
   list.textContent = "";
   if (!st.entries.length) {
-    list.appendChild(el("div", "pane-msg", "This folder is empty."));
+    list.appendChild(el("div", "pane-msg", T("This folder is empty.")));
     updateButtons(side);
     return;
   }
   var table = el("table", "files");
   var head = el("thead");
   var hr = el("tr");
-  [["", "ck"], ["Name", ""], ["Size", "sz num"], ["Modified", "dt num"]].forEach(function (h) { hr.appendChild(el("th", h[1], h[0])); });
+  [["", "ck"], [T("Name"), ""], [T("Size"), "sz num"], [T("Modified"), "dt num"]].forEach(function (h) { hr.appendChild(el("th", h[1], h[0])); });
   head.appendChild(hr);
   table.appendChild(head);
   var body = el("tbody");
@@ -1179,7 +1202,7 @@ function drawPane(side) {
     var box = document.createElement("input");
     box.type = "checkbox";
     box.checked = !!st.sel[e.name];
-    box.setAttribute("aria-label", "Select " + e.name);
+    box.setAttribute("aria-label", T("Select {name}", {name: e.name}));
     box.onclick = function (ev) { ev.stopPropagation(); toggle(side, i, ev.shiftKey, true); };
     box.onkeydown = function (ev) { rowKey(side, i, e, ev); };
     ck.appendChild(box);
@@ -1188,7 +1211,7 @@ function drawPane(side) {
     if (e.dir) {
       var b = el("button", "dirbtn", e.name);
       b.type = "button";
-      b.title = "Open " + e.name;
+      b.title = T("Open {name}", {name: e.name});
       b.onclick = function (ev) { ev.stopPropagation(); openFolder(side, e.name); };
       nm.appendChild(b);
     } else {
@@ -1263,8 +1286,8 @@ function send(from) {
   var there = {};
   xfer[to].entries.forEach(function (e) { there[e.name] = true; });
   var clash = items.filter(function (e) { return there[e.name]; }).map(function (e) { return e.name; });
-  var list = clash.slice(0, 5).join(", ") + (clash.length > 5 ? " and " + (clash.length - 5) + " more" : "");
-  askIf(clash.length, {title: "Replace files?", text: "Already there: " + list + ".\nFiles with the same name are overwritten.", ok: "Replace"})
+  var list = clash.slice(0, 5).join(", ") + (clash.length > 5 ? T(" and {n} more", {n: clash.length - 5}) : "");
+  askIf(clash.length, {title: T("Replace files?"), text: T("Already there: {names}.", {names: list}) + "\n" + T("Files with the same name are overwritten."), ok: T("Replace")})
     .then(function (yes) {
       if (!yes) return;
       call("/api/transfer", {
@@ -1301,11 +1324,11 @@ function send(from) {
 // New folder, rename and delete work the same on both sides. On this
 // computer, delete moves things to the Recycle Bin or Trash.
 ["local", "remote"].forEach(function (side) {
-  var where = side === "local" ? "on this computer" : "on the server";
+  var where = side === "local" ? T("on this computer") : T("on the server");
   var api = "/api/" + side + "/";
   function reload() { loadPane(side, xfer[side].path); }
   q(side, "mkdir").onclick = function () {
-    ask({title: "New folder", text: "Name of the new folder " + where + ".", value: "", ok: "Create"}).then(function (name) {
+    ask({title: T("New folder"), text: T("Name of the new folder {where}.", {where: where}), value: "", ok: T("Create")}).then(function (name) {
       if (!name) return;
       call(api + "mkdir", {dir: xfer[side].path, name: name}).then(reload).catch(function (e) { xerr(e.message); });
     });
@@ -1313,7 +1336,7 @@ function send(from) {
   q(side, "rename").onclick = function () {
     var e = selected(side)[0];
     if (!e) return;
-    ask({title: "Rename", text: "New name for " + e.name + ".", value: e.name, ok: "Rename"}).then(function (to) {
+    ask({title: T("Rename"), text: T("New name for {name}.", {name: e.name}), value: e.name, ok: T("Rename")}).then(function (to) {
       if (!to || to === e.name) return;
       call(api + "rename", {dir: xfer[side].path, from: e.name, to: to}).then(reload).catch(function (err) { xerr(err.message); });
     });
@@ -1322,18 +1345,18 @@ function send(from) {
     var items = selected(side);
     if (!items.length) return;
     var dirs = items.filter(function (e) { return e.dir; }).length;
-    var what = items.length === 1 ? "“" + items[0].name + "”" : items.length + " items";
-    var inside = dirs ? "Folders are deleted with everything inside them. " : "";
-    var text = side === "local" ? inside + "You can get it back from the " + trashName() + "." : inside + "This cannot be undone.";
-    ask({title: "Delete " + what + " " + where + "?", text: text, ok: "Delete", danger: true}).then(function (yes) {
+    var what = items.length === 1 ? "“" + items[0].name + "”" : T("{n} items", {n: items.length});
+    var inside = dirs ? T("Folders are deleted with everything inside them.") + " " : "";
+    var text = side === "local" ? inside + T("You can get it back from the {trash}.", {trash: trashName()}) : inside + T("This cannot be undone.");
+    ask({title: T("Delete {what} {where}?", {what: what, where: where}), text: text, ok: T("Delete"), danger: true}).then(function (yes) {
       if (!yes) return;
       var dir = xfer[side].path, list = items.map(function (e) { return {name: e.name, dir: e.dir}; });
       call(api + "delete", {dir: dir, items: list}).then(function (r) {
         var left = (r && r.noTrash) || [];
         if (!left.length) { reload(); return; }
         // The Recycle Bin or Trash could not take these, for example on a USB drive.
-        var names = left.slice(0, 5).join(", ") + (left.length > 5 ? " and " + (left.length - 5) + " more" : "");
-        return ask({title: "Delete for good?", text: names + " cannot go to the " + trashName() + ". Delete for good instead? This cannot be undone.", ok: "Delete for good", danger: true})
+        var names = left.slice(0, 5).join(", ") + (left.length > 5 ? T(" and {n} more", {n: left.length - 5}) : "");
+        return ask({title: T("Delete for good?"), text: T("{names} cannot go to the {trash}. Delete for good instead? This cannot be undone.", {names: names, trash: trashName()}), ok: T("Delete for good"), danger: true})
           .then(function (sure) {
             if (!sure) { reload(); return; }
             return call(api + "delete", {dir: dir, forever: true, items: left.map(function (n) { return {name: n}; })}).then(reload);
@@ -1342,7 +1365,7 @@ function send(from) {
     });
   };
 });
-function trashName() { return /Win/.test(navigator.platform) ? "Recycle Bin" : "Trash"; }
+function trashName() { return /Win/.test(navigator.platform) ? T("Recycle Bin") : T("Trash"); }
 
 $("q-cancel").onclick = function () { call("/api/transfer/cancel", {id: 0}).then(refresh); };
 function resumeTransfer(id) {
@@ -1367,9 +1390,9 @@ function renderQueue(list) {
   $("q-resume").hidden = stopped < 2;
   $("q-clear").disabled = active === list.length;
   var sum = [];
-  if (active) sum.push(active + " to go" + (total ? ", " + fmtSize(Math.max(total - bytes, 0)) + " left" : ""));
-  if (done) sum.push(done + " done");
-  if (failed) sum.push(failed + " failed");
+  if (active) sum.push(T("{n} to go", {n: active}) + (total ? ", " + T("{size} left", {size: fmtSize(Math.max(total - bytes, 0))}) : ""));
+  if (done) sum.push(T("{n} done", {n: done}));
+  if (failed) sum.push(T("{n} failed", {n: failed}));
   $("q-sum").textContent = sum.join(" \u00a0|\u00a0 ");
   // Running and waiting first, then the most recent finished ones.
   var order = list.filter(function (t) { return t.state === "running"; })
@@ -1380,7 +1403,7 @@ function renderQueue(list) {
     }).reverse().slice(0, 100));
   order.forEach(function (t) {
     var tr = el("tr", t.error ? "has-err" : "");
-    tr.appendChild(el("td", "dirn", t.up ? "Upload" : "Download"));
+    tr.appendChild(el("td", "dirn", t.up ? T("Upload") : T("Download")));
     var nm = el("td", "", t.name + (t.dir ? "/" : ""));
     nm.title = t.name;
     tr.appendChild(nm);
@@ -1389,7 +1412,7 @@ function renderQueue(list) {
     if (t.state === "failed") {
       var badge = el("span", "badge out");
       badge.innerHTML = ICON_OUT;
-      badge.appendChild(document.createTextNode("Failed"));
+      badge.appendChild(document.createTextNode(T("Failed")));
       mt.appendChild(badge);
     } else if (t.state !== "cancelled") {
       var bar = el("div", "meter"), fill = el("i");
@@ -1398,20 +1421,20 @@ function renderQueue(list) {
       mt.appendChild(bar);
     }
     tr.appendChild(mt);
-    var label = {queued: "Waiting", done: "Done", failed: t.size ? fmtSize(t.size) : "", cancelled: "Cancelled"}[t.state];
-    if (t.state === "running") label = t.dir ? "Reading folder" : t.size ? pct + "% of " + fmtSize(t.size) : fmtSize(t.done);
-    else if (t.state === "done" && !t.dir && t.size) label = "Done, " + fmtSize(t.size);
+    var label = {queued: T("Waiting"), done: T("Done"), failed: t.size ? fmtSize(t.size) : "", cancelled: T("Cancelled")}[t.state];
+    if (t.state === "running") label = t.dir ? T("Reading folder") : t.size ? T("{pct}% of {size}", {pct: pct, size: fmtSize(t.size)}) : fmtSize(t.done);
+    else if (t.state === "done" && !t.dir && t.size) label = T("Done, {size}", {size: fmtSize(t.size)});
     tr.appendChild(el("td", "st", label));
     var act = el("td", "act");
     if (t.state === "queued" || t.state === "running") {
-      var c = el("button", "small", "Cancel");
+      var c = el("button", "small", T("Cancel"));
       c.type = "button";
       c.onclick = function () { call("/api/transfer/cancel", {id: t.id}).then(refresh); };
       act.appendChild(c);
     } else if (t.resumable) {
-      var r = el("button", "small", "Resume");
+      var r = el("button", "small", T("Resume"));
       r.type = "button";
-      r.title = "Carry on from where it stopped";
+      r.title = T("Carry on from where it stopped");
       r.onclick = function () { resumeTransfer(t.id); };
       act.appendChild(r);
     }
@@ -1440,13 +1463,13 @@ function renderTrusted(ids) {
   xfer.trustedKey = key;
   var box = $("trusted");
   box.textContent = "";
-  if (!ids.length) { box.appendChild(el("li", "", "None yet.")); return; }
+  if (!ids.length) { box.appendChild(el("li", "", T("None yet."))); return; }
   ids.forEach(function (id) {
     var sp = id.indexOf(" ");
     var kind = id.slice(0, sp), where = id.slice(sp + 1);
     var li = el("li");
-    li.appendChild(el("span", "", (kind === "ssh" ? "SFTP key for " : "Certificate for ") + where));
-    var b = el("button", "small", "Remove");
+    li.appendChild(el("span", "", kind === "ssh" ? T("SFTP key for {host}", {host: where}) : T("Certificate for {host}", {host: where})));
+    var b = el("button", "small", T("Remove"));
     b.type = "button";
     b.onclick = function () { call("/api/remote/untrust", {id: id}).then(refresh); };
     li.appendChild(b);
@@ -1469,7 +1492,7 @@ function renderRemote(r) {
   } else if (wasConnected || !xfer.remote.loaded) {
     xfer.remote = {path: "", up: "", entries: [], sel: {}, anchor: -1, loaded: false};
     q("remote", "path").value = "";
-    paneMessage("remote", "Connect to a server to see its files.");
+    paneMessage("remote", T("Connect to a server to see its files."));
     updateButtons("remote");
   }
   xfer.label = r.label || "";
@@ -1509,15 +1532,15 @@ function render(s) {
   $("live").hidden = !s.running;
   if (s.running) {
     var site = s.settings.mode === "site";
-    $("live-name").textContent = site ? "Website on port " + s.settings.target : base(s.what);
-    $("what").textContent = site ? "Visitors see the website running on this computer." : s.what;
+    $("live-name").textContent = site ? T("Website on port {port}", {port: s.settings.target}) : base(s.what);
+    $("what").textContent = site ? T("Visitors see the website running on this computer.") : s.what;
     $("pin").textContent = s.pin;
     $("uploads-stat").hidden = site;
-    $("uploads-val").textContent = s.settings.dropOnly ? "Only uploads" : s.settings.uploads ? "Allowed" : "Off";
+    $("uploads-val").textContent = s.settings.dropOnly ? T("Only uploads") : s.settings.uploads ? T("Allowed") : T("Off");
     $("ends-stat").hidden = !s.endsIn;
     if (s.endsIn) {
       $("ends-val").textContent = fmtLeft(s.endsIn);
-      $("ends-stat").title = "Sharing stops by itself at " + s.endsAt;
+      $("ends-stat").title = T("Sharing stops by itself at {time}", {time: s.endsAt});
     }
     $("text-box").hidden = site;
     renderVisitors(s.visitors || []);
@@ -1541,18 +1564,32 @@ function render(s) {
   }
   renderMirror(s.mirror);
   renderSettings(s);
+  if (s.offer) offerShare(s.offer);
   renderRemote(s.remote);
   var u = s.update || {};
   $("update").hidden = !u.ready || laterVersion === u.version;
-  if (u.ready && !$("update-go").disabled) $("update-text").textContent = "Ferry " + u.version + " is downloaded. Restart Ferry to switch to it. Your settings are kept.";
+  if (u.ready && !$("update-go").disabled) $("update-text").textContent = T("Ferry {version} is downloaded. Restart Ferry to switch to it. Your settings are kept.", {version: u.version});
   renderFoot(s);
+}
+
+// "Share with Ferry" on a folder: show it ready to share, and ask first.
+function offerShare(o) {
+  call("/api/offer/seen", {id: o.id}).catch(function () {});
+  var name = base(o.folder);
+  if (running || receiving) { toast(T("Stop what Ferry is doing first, then share {name}.", {name: name}), true); return; }
+  go("share");
+  setMode("files");
+  $("folder").value = o.folder;
+  folderChanged();
+  ask({title: T("Share {name}?", {name: name}), text: T("Anyone with the link and the PIN can open it. Check what visitors can do on the right, or start now."), ok: T("Start sharing")})
+    .then(function (yes) { if (yes) $("start").click(); });
 }
 
 function refresh() {
   return call("/api/state" + (document.hasFocus() && !document.hidden ? "?focus=1" : "")).then(function (s) {
     if (!closing) $("offline").classList.remove("show");
     render(s);
-  }).catch(function () { offline(closing || "Ferry has closed. Open Ferry again to keep sharing."); });
+  }).catch(function () { offline(closing || T("Ferry has closed. Open Ferry again to keep sharing.")); });
 }
 
 (function intro() {

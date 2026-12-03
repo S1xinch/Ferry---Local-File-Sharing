@@ -20,7 +20,7 @@ func newSiteProxy(port int) http.Handler {
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			w.WriteHeader(http.StatusBadGateway)
-			render(w, "offline", struct{ Port int }{port})
+			render(w, r, "offline", struct{ Port int }{port})
 		},
 	}
 }

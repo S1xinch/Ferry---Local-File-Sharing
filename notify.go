@@ -1,7 +1,6 @@
 package main
 
 import (
-	"fmt"
 	"strings"
 	"sync"
 	"time"
@@ -29,6 +28,7 @@ type notifier struct {
 	focus   time.Time // when the window last said it has focus
 
 	show  func(title, body string) // shows one notification; set per system
+	lang  func() string            // the language to write it in; nil for English
 	quiet func(kind string) bool   // true when Settings switched the kind off
 }
 
@@ -64,10 +64,22 @@ func (nt *notifier) note(kind, from string, n int, detail string) {
 		delete(nt.pending, key)
 		nt.mu.Unlock()
 		if g != nil {
-			title, body := g.text()
+			L := "en"
+			if nt.lang != nil {
+				L = nt.lang()
+			}
+			title, body := g.text(L)
 			nt.show(title, body)
 		}
 	})
+}
+
+// now shows a notification straight away, for something the person just
+// did from the tray.
+func (nt *notifier) now(title, body string) {
+	if nt != nil && nt.show != nil {
+		nt.show(title, body)
+	}
 }
 
 // focused is called while the window is in front.
@@ -80,26 +92,27 @@ func (nt *notifier) focused() {
 	nt.mu.Unlock()
 }
 
-func plural(n int, one, many string) string {
+// trn picks the singular or plural English text and translates it.
+func trn(lang string, n int, one, many string, args ...any) string {
 	if n == 1 {
-		return "1 " + one
+		return tr(lang, one, args...)
 	}
-	return fmt.Sprintf("%d %s", n, many)
+	return tr(lang, many, append([]any{"n", n}, args...)...)
 }
 
-func (g *noteGroup) text() (title, body string) {
+func (g *noteGroup) text(L string) (title, body string) {
 	switch g.kind {
 	case noteUploads:
-		return "Files arrived", fmt.Sprintf("%s sent you %s.", g.from, plural(g.n, "file", "files"))
+		return tr(L, "Files arrived"), trn(L, g.n, "{name} sent you 1 file.", "{name} sent you {n} files.", "name", g.from)
 	case noteTexts:
 		if g.n > 1 {
-			return "New texts", fmt.Sprintf("%s sent you %s.", g.from, plural(g.n, "text", "texts"))
+			return tr(L, "New texts"), tr(L, "{name} sent you {n} texts.", "name", g.from, "n", g.n)
 		}
-		return "Text from " + g.from, shorten(g.first, 120)
+		return tr(L, "Text from {name}", "name", g.from), shorten(g.first, 120)
 	case noteTransfers:
-		return "Transfers finished", g.first
+		return tr(L, "Transfers finished"), g.first
 	case noteUpdate:
-		return "Ferry update ready", g.first
+		return tr(L, "Ferry update ready"), g.first
 	}
 	return "Ferry", g.first
 }
@@ -115,14 +128,14 @@ func shorten(s string, max int) string {
 }
 
 // transfersNote is the notification for a finished batch of transfers.
-func transfersNote(done, failed int) string {
+func transfersNote(L string, done, failed int) string {
 	switch {
 	case failed == 0:
-		return plural(done, "file", "files") + " finished."
+		return trn(L, done, "1 file finished.", "{n} files finished.")
 	case done == 0:
-		return plural(failed, "transfer", "transfers") + " did not finish. Open Ferry to see why."
+		return trn(L, failed, "1 transfer did not finish. Open Ferry to see why.", "{n} transfers did not finish. Open Ferry to see why.")
 	}
-	return fmt.Sprintf("%s finished, %d did not. Open Ferry to see why.", plural(done, "file", "files"), failed)
+	return trn(L, done, "1 file finished, {failed} did not. Open Ferry to see why.", "{n} files finished, {failed} did not. Open Ferry to see why.", "failed", failed)
 }
 
 // longBatch is how long a batch of transfers must take before Ferry tells
