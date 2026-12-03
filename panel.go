@@ -381,8 +381,10 @@ dialog h3{margin:0 0 10px;font-size:16px}
 
 <dialog id="settings"><form method="dialog">
 <div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">{{t "Settings"}}</h3><span class="sub" id="prefs-saved"></span></div>
+<div{{if lt (len .Languages) 2}} hidden{{end}}><!-- shown once there is more than English -->
 <div class="section" style="margin-top:4px">{{t "Language"}}</div>
 <div class="field"><select id="language" style="width:auto" aria-label="{{t "Language"}}"><option value="">{{t "Same as this computer"}}</option>{{range .Languages}}<option value="{{.code}}">{{.name}}</option>{{end}}</select></div>
+</div>
 <div class="section">{{t "Starting Ferry"}}</div>
 {{if .ShareMenu}}<label class="check"><input type="checkbox" id="sharemenu"><span>{{t "Show Share with Ferry when I right-click a folder"}}<span class="hint">{{t "In File Explorer. On Windows 11 it is under Show more options."}}</span></span></label>{{end}}
 {{if .Mac}}<p class="hint">{{t "To share a folder from Finder, right-click it and choose Quick Actions or Services, then Share with Ferry."}}</p>{{end}}
