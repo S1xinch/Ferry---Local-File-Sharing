@@ -422,6 +422,12 @@ func dialFTP(c remoteConfig, trust *trustStore) (remoteFS, error) {
 		tc := &tls.Config{
 			ServerName:         c.Host,
 			ClientSessionCache: tls.NewLRUClientSessionCache(8), // many servers want data connections to resume the session
+			// TLS 1.3 servers send session tickets after the handshake. An
+			// upload never reads them, so closing the data connection leaves
+			// them unread and the server sees a reset before it has all the
+			// data: uploads failed with "connection reset by peer". TLS 1.2
+			// sends everything during the handshake, and session reuse works.
+			MaxVersion: tls.VersionTLS12,
 			// The certificate is checked below instead, so a self-signed one can
 			// be trusted once by the person rather than refused outright.
 			InsecureSkipVerify: true,
