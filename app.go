@@ -52,6 +52,7 @@ type prefs struct {
 	// KeepRemoved keeps files receive mode moved aside for good, instead of
 	// clearing them out after 30 days.
 	KeepRemoved bool `json:"keepRemoved"`
+	OpenAtLogin bool `json:"openAtLogin"` // open Ferry when this user signs in
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -128,6 +129,9 @@ func runApp() (string, error) {
 	startProblemLog(dir)
 	defer stopProblemLog()
 	logf("Ferry %s opened", version)
+	if a.settings.Prefs.OpenAtLogin && version != "dev" {
+		setOpenAtLogin(true) // keeps the entry pointing at this copy if Ferry was moved
+	}
 	cleanupUpdateLeftovers()
 	if err := os.WriteFile(tokenFile, []byte(a.token), 0o600); err != nil {
 		return "", err
@@ -624,6 +628,15 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	}
 	if p.Port != 0 && p.Port == a.port {
 		return nil, errors.New("that port is used by Ferry itself, pick another one")
+	}
+	a.mu.Lock()
+	changed := p.OpenAtLogin != a.settings.Prefs.OpenAtLogin
+	a.mu.Unlock()
+	if changed {
+		if err := setOpenAtLogin(p.OpenAtLogin); err != nil {
+			logf("Could not change opening at sign-in: %v", err)
+			return nil, errors.New("this computer did not let Ferry change what opens at sign-in")
+		}
 	}
 	a.mu.Lock()
 	a.settings.Prefs = p
