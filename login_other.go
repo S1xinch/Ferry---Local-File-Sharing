@@ -44,9 +44,10 @@ func loginEntry() (file, body string, err error) {
 	if runtime.GOOS == "darwin" {
 		// Open the app bundle the normal way, so the Dock and the menu bar
 		// treat it like any app. Without a bundle, run the program itself.
-		args := []string{exe}
+		// --background: only the menu bar icon, no window, at sign-in.
+		args := []string{exe, backgroundFlag}
 		if bundle, why := macBundle(exe); why == "" {
-			args = []string{"/usr/bin/open", "-a", bundle}
+			args = []string{"/usr/bin/open", "-a", bundle, "--args", backgroundFlag}
 		}
 		list := ""
 		for _, a := range args {

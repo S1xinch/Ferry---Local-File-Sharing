@@ -59,6 +59,7 @@ type prefs struct {
 	Quiet map[string]bool `json:"quiet,omitempty"`
 	// Language for the window: a code from lang/, or "" for the computer's.
 	Language string `json:"language,omitempty"`
+	TrayHint bool   `json:"trayHint,omitempty"` // told once that closing the window keeps Ferry in the tray
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -84,6 +85,7 @@ type app struct {
 	mir      *mirror // set while receiving from another computer
 	staged   *stagedUpdate
 	relaunch string        // set when an update is installed; started after this copy closes
+	tray     bool          // a tray or menu bar icon keeps Ferry running with no window
 	sysLang  string        // the computer's languages, as the window's browser reports them
 	notes    *notifier     // desktop notifications; nil in tests
 	show     chan struct{} // asks the native window to open again, nil without one
@@ -101,9 +103,10 @@ func configDir() string {
 	return filepath.Join(d, "ferry")
 }
 
-// runApp opens the app window. If an update was installed, it returns the
-// program to start once this copy has closed.
-func runApp() (string, error) {
+// runApp opens the app window, or with background only the tray icon (at
+// sign-in). If an update was installed, it returns the program to start
+// once this copy has closed.
+func runApp(background bool) (string, error) {
 	dir := configDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -155,16 +158,22 @@ func runApp() (string, error) {
 
 	url := panelURL(a.port, a.token)
 	a.show = make(chan struct{}, 1)
+	// With a tray icon Ferry stays running after its window closes, and can
+	// start with no window at all.
+	a.tray = a.startTray()
+	hidden := background && a.tray
 	go a.idleWatch()
 	go a.updateLoop()
 	// A window of Ferry's own, so the taskbar and Dock show Ferry. Without
 	// one (Linux, or no WebView2), fall back to a Chrome or Edge app window.
-	if !nativeWindow(url, a.show, a.quit, a.stopApp) {
+	if !nativeWindow(url, windowHooks{show: a.show, quit: a.quit, onQuit: a.stopApp, onClose: a.windowClosed, hidden: hidden}) {
 		a.mu.Lock()
 		a.show = nil
 		a.mu.Unlock()
-		if err := openWindow(url); err != nil {
-			return "", fmt.Errorf("could not open your browser: %w", err)
+		if !hidden {
+			if err := openWindow(url); err != nil {
+				return "", fmt.Errorf("could not open your browser: %w", err)
+			}
 		}
 		<-a.quit
 	}
@@ -201,7 +210,7 @@ func panelAlive(port int) bool {
 func (a *app) idleWatch() {
 	for range time.Tick(10 * time.Second) {
 		a.mu.Lock()
-		idle := a.cur == nil && a.mir == nil && time.Since(a.lastSeen) > idleQuit
+		idle := !a.tray && a.cur == nil && a.mir == nil && time.Since(a.lastSeen) > idleQuit
 		a.mu.Unlock()
 		if idle && a.remote().queue.busy() {
 			idle = false // keep going until transfers finish
@@ -672,6 +681,7 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 		}
 	}
 	a.mu.Lock()
+	p.TrayHint = a.settings.Prefs.TrayHint // not on the Settings page
 	a.settings.Prefs = p
 	a.saveSettings()
 	a.mu.Unlock()
@@ -702,4 +712,31 @@ func (a *app) lang() string {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return pickLang(a.settings.Prefs.Language, a.sysLang)
+}
+
+// windowHooks is what the native window needs from the app.
+type windowHooks struct {
+	show, quit <-chan struct{}
+	onQuit     func() // Cmd+Q and the Quit menu on Mac
+	onClose    func() // the window was closed, Ferry keeps running
+	hidden     bool   // start with no window, just the tray icon
+}
+
+// windowClosed tells the person, once, where Ferry went (Windows; the Mac
+// keeps apps running after their window closes anyway).
+func (a *app) windowClosed() {
+	if !a.tray {
+		return
+	}
+	a.mu.Lock()
+	told := a.settings.Prefs.TrayHint
+	a.settings.Prefs.TrayHint = true
+	if !told {
+		a.saveSettings()
+	}
+	a.mu.Unlock()
+	if !told {
+		L := a.lang()
+		a.notes.now(tr(L, "Ferry is still running"), tr(L, "Click the Ferry icon in the corner of the taskbar to open it again, or right-click it to quit."))
+	}
 }

@@ -6,6 +6,7 @@ import (
 	"unsafe"
 
 	"github.com/jchv/go-webview2"
+	"github.com/jchv/go-webview2/webviewloader"
 	"golang.org/x/sys/windows"
 )
 
@@ -22,9 +23,21 @@ var (
 // false straight away if WebView2 is missing, so the caller can open a browser
 // window instead. Closing the window keeps Ferry running; a value on show
 // opens it again. It returns once quit is closed.
-func nativeWindow(url string, show, quit <-chan struct{}, _ func()) bool {
+func nativeWindow(url string, h windowHooks) bool {
+	show, quit := h.show, h.quit
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	if h.hidden {
+		// Started at sign-in: only the tray icon until someone opens it.
+		if !webview2Available() {
+			return false
+		}
+		select {
+		case <-quit:
+			return true
+		case <-show:
+		}
+	}
 	for first := true; ; first = false {
 		w := webview2.NewWithOptions(webview2.WebViewOptions{
 			AutoFocus: true,
@@ -59,6 +72,13 @@ func nativeWindow(url string, show, quit <-chan struct{}, _ func()) bool {
 			}()
 			w.Run()
 			close(closed)
+			select {
+			case <-quit:
+			default:
+				if h.onClose != nil {
+					go h.onClose()
+				}
+			}
 		}
 		select {
 		case <-quit:
@@ -91,4 +111,10 @@ func bringToFront(hwnd uintptr) {
 	const swRestore = 9
 	procShowWindow.Call(hwnd, swRestore)
 	procSetFg.Call(hwnd)
+}
+
+// webview2Available is whether the WebView2 runtime is installed.
+func webview2Available() bool {
+	v, err := webviewloader.GetInstalledVersion()
+	return err == nil && v != ""
 }

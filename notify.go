@@ -74,6 +74,14 @@ func (nt *notifier) note(kind, from string, n int, detail string) {
 	})
 }
 
+// now shows a notification straight away, for something the person just
+// did from the tray.
+func (nt *notifier) now(title, body string) {
+	if nt != nil && nt.show != nil {
+		nt.show(title, body)
+	}
+}
+
 // focused is called while the window is in front.
 func (nt *notifier) focused() {
 	if nt == nil {
