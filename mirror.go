@@ -206,6 +206,14 @@ func saveMirrorState(dest string, set map[string]bool) error {
 	return os.Rename(tmp, filepath.Join(dest, mirrorStateFile))
 }
 
+// mirrorOwnFile reports whether a path is one of the files a mirror or a
+// download keeps for itself. They show up when the other computer shares a
+// folder that is itself a mirror, and copying them would loop forever.
+func mirrorOwnFile(p string) bool {
+	return p == mirrorStateFile || p == mirrorStateFile+".tmp" ||
+		strings.HasPrefix(p, mirrorTrashDir+"/") || strings.HasSuffix(p, ".ferry-part")
+}
+
 // moveToTrash moves a removed file into a dated folder under the trash.
 func (m *mirror) moveToTrash(p, stamp string) error {
 	src := filepath.Join(m.dest, filepath.FromSlash(p))
@@ -228,15 +236,22 @@ func (m *mirror) apply(ctx context.Context, list []manifestEntry) error {
 	changed, removed := 0, 0
 
 	for _, e := range list {
-		if e.Path == "" || !filepath.IsLocal(filepath.FromSlash(e.Path)) {
-			continue // never write outside the folder
+		if e.Path == "" || !filepath.IsLocal(filepath.FromSlash(e.Path)) || mirrorOwnFile(e.Path) {
+			continue // never write outside the folder, or over this mirror's own files
 		}
 		seen[e.Path] = true
 		local := filepath.Join(m.dest, filepath.FromSlash(e.Path))
-		if info, err := os.Stat(local); err == nil && info.Mode().IsRegular() &&
-			info.Size() == e.Size && info.ModTime().Unix() == e.Mtime {
+		info, err := os.Lstat(local)
+		if err == nil && info.Mode().IsRegular() && info.Size() == e.Size && info.ModTime().Unix() == e.Mtime {
 			state[e.Path] = true
 			continue
+		}
+		// A different file here that this mirror did not download is the
+		// person's own: move it to the trash rather than overwrite it.
+		if err == nil && !state[e.Path] {
+			if err := m.moveToTrash(e.Path, stamp); err != nil {
+				return err
+			}
 		}
 		if err := m.download(ctx, e, local); err != nil {
 			m.setCounts(len(list), changed, removed)
