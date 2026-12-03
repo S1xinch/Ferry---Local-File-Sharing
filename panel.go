@@ -383,6 +383,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
 <button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
 <p class="hint" id="check-status"></p>
+<label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
 <label class="check"><input type="checkbox" id="autoupdate"><span>Check for updates automatically<span class="hint">When Ferry opens and every 6 hours while it runs. Nothing is installed until you choose to restart.</span></span></label>
 <div class="section">Network</div>
 <label class="check"><input type="checkbox" id="findable"><span>Let other computers on this Wi-Fi find this one<span class="hint">Only while you share a folder. They still need the PIN to open it.</span></span></label>
@@ -894,10 +895,11 @@ $("check-install").onclick = function () { $("update-go").onclick(); };
 function savePrefs() {
   $("prefs-err").hidden = true;
   var port = $("port").value.trim();
-  call("/api/prefs", {
+  return call("/api/prefs", {
     autoUpdate: $("autoupdate").checked,
     hidden: !$("findable").checked,
     keepRemoved: $("keepremoved").checked,
+    openAtLogin: $("openatlogin").checked,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -906,12 +908,17 @@ function savePrefs() {
   }).catch(function (e) {
     $("prefs-err").textContent = cap(e.message);
     $("prefs-err").hidden = false;
+    throw e;
   });
 }
-$("autoupdate").onchange = savePrefs;
-$("findable").onchange = savePrefs;
-$("keepremoved").onchange = savePrefs;
-$("port").onchange = savePrefs;
+function savePrefsQuiet() { savePrefs().catch(function () {}); }
+$("autoupdate").onchange = savePrefsQuiet;
+$("findable").onchange = savePrefsQuiet;
+$("keepremoved").onchange = savePrefsQuiet;
+$("openatlogin").onchange = function () {
+  savePrefs().catch(function () { $("openatlogin").checked = !$("openatlogin").checked; });
+};
+$("port").onchange = savePrefsQuiet;
 
 function renderSettings(s) {
   var p = s.settings.prefs || {};
@@ -919,6 +926,7 @@ function renderSettings(s) {
     $("autoupdate").checked = !!p.autoUpdate;
     $("findable").checked = !p.hidden;
     $("keepremoved").checked = !!p.keepRemoved;
+    $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
     prefsFilled = true;
   }
