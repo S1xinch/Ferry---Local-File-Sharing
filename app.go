@@ -121,6 +121,9 @@ func runApp() (string, error) {
 		settings: settings{Mode: "files", Target: 3000, Uploads: true, Prefs: prefs{AutoUpdate: true}},
 	}
 	a.loadSettings()
+	startProblemLog(dir)
+	defer stopProblemLog()
+	logf("Ferry %s opened", version)
 	cleanupUpdateLeftovers()
 	if err := os.WriteFile(tokenFile, []byte(a.token), 0o600); err != nil {
 		return "", err
@@ -271,6 +274,7 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/update", a.api(a.updateNow))
 	mux.HandleFunc("POST /api/update/check", a.api(a.checkNow))
 	mux.HandleFunc("POST /api/prefs", a.api(a.savePrefs))
+	mux.HandleFunc("POST /api/details", a.api(a.details))
 	mux.HandleFunc("POST /api/remote/connect", a.api(a.remoteConnect))
 	mux.HandleFunc("POST /api/remote/disconnect", a.api(a.remoteDisconnect))
 	mux.HandleFunc("POST /api/remote/list", a.api(a.remoteList))
