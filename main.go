@@ -32,6 +32,10 @@ type config struct {
 	stopAfter  time.Duration // stop sharing by itself after this long, 0 for never
 	limit      int64         // speed limit for the whole share in bytes per second, 0 for none
 	printTexts bool          // terminal version: print texts visitors send
+
+	// notify tells the app about files and texts that visitors send, for
+	// desktop notifications. nil in the terminal version.
+	notify func(kind, from string, n int, detail string)
 }
 
 func main() {

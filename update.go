@@ -217,6 +217,7 @@ func (a *app) checkForUpdate() {
 		Status: "Ferry " + rel.Tag + " is downloaded. Restart Ferry to switch to it."}
 	a.mu.Unlock()
 	logf("Ferry %s is downloaded and ready to install", rel.Tag)
+	a.notes.note(noteUpdate, "", 1, "Ferry "+rel.Tag+" is downloaded. Open Ferry and choose Restart to update.")
 }
 
 // sumsFile is published with each release: one "<sha256>  <file name>" line

@@ -54,6 +54,9 @@ type prefs struct {
 	KeepRemoved bool `json:"keepRemoved"`
 	OpenAtLogin bool `json:"openAtLogin"` // open Ferry when this user signs in
 	Transfers   int  `json:"transfers"`   // Transfer files: how many at once, 0 for the default (2)
+	// Quiet lists the kinds of desktop notification switched off, like
+	// "uploads" (see notify.go). All are on by default.
+	Quiet map[string]bool `json:"quiet,omitempty"`
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -79,6 +82,7 @@ type app struct {
 	mir      *mirror // set while receiving from another computer
 	staged   *stagedUpdate
 	relaunch string        // set when an update is installed; started after this copy closes
+	notes    *notifier     // desktop notifications; nil in tests
 	show     chan struct{} // asks the native window to open again, nil without one
 
 	hubOnce    sync.Once
@@ -127,6 +131,9 @@ func runApp() (string, error) {
 		settings: settings{Mode: "files", Target: 3000, Uploads: true, Prefs: prefs{AutoUpdate: true}},
 	}
 	a.loadSettings()
+	a.notes = &notifier{show: systemNotify, quiet: a.quietNote}
+	noteClicked = a.showWindow
+	defer closeNotifications()
 	startProblemLog(dir)
 	defer stopProblemLog()
 	logf("Ferry %s opened", version)
@@ -402,6 +409,9 @@ func qrDataURL(text string) string {
 }
 
 func (a *app) state(r *http.Request) (any, error) {
+	if r.URL.Query().Get("focus") == "1" {
+		a.notes.focused()
+	}
 	a.mu.Lock()
 	s, st := a.cur, state{Settings: a.settings, Activity: recentActivity(30), Update: a.update, Stopped: a.stopped}
 	a.mu.Unlock()
@@ -469,7 +479,7 @@ func (a *app) start(r *http.Request) (any, error) {
 	in.Server, in.MirrorFolder, in.PIN, in.Prefs = a.settings.Server, a.settings.MirrorFolder, "", a.settings.Prefs
 	cfg := config{mode: in.Mode, internet: in.Internet, readOnly: !in.Uploads && !in.DropOnly,
 		port: in.Prefs.Port, hidden: in.Prefs.Hidden, stopAfter: time.Duration(in.StopAfter) * time.Minute,
-		limit: int64(in.Limit) << 20}
+		limit: int64(in.Limit) << 20, notify: a.notes.note}
 	switch in.Mode {
 	case "files":
 		if in.Folder == "" {
@@ -628,6 +638,11 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	if p.Port != 0 && (p.Port < 1024 || p.Port > 65535) {
 		return nil, errors.New("the port must be between 1024 and 65535, or empty for automatic")
 	}
+	for k := range p.Quiet {
+		if k != noteUploads && k != noteTexts && k != noteTransfers && k != noteUpdate {
+			delete(p.Quiet, k)
+		}
+	}
 	if p.Transfers < 0 || p.Transfers > maxParallel {
 		return nil, errors.New("choose 1, 2 or 3 transfers at the same time")
 	}
@@ -648,4 +663,11 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	a.saveSettings()
 	a.mu.Unlock()
 	return map[string]bool{"ok": true}, nil
+}
+
+// quietNote is true when Settings switched that kind of notification off.
+func (a *app) quietNote(kind string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.settings.Prefs.Quiet[kind]
 }

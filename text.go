@@ -97,6 +97,9 @@ func (s *share) textsHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		logf("%s sent a text", who(r))
+		if s.cfg.notify != nil {
+			s.cfg.notify(noteTexts, deviceName(r.UserAgent()), 1, in.Text)
+		}
 		if s.cfg.printTexts {
 			fmt.Printf("\nText from %s:\n%s\n\n", who(r), in.Text)
 		}

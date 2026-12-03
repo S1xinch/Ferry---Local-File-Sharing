@@ -26,6 +26,7 @@ type fileShare struct {
 	readOnly bool
 	dropOnly bool // visitors only get a box to upload into: no listing, no downloads
 	opens    openLog
+	notify   func(kind, from string, n int, detail string) // see config.notify
 }
 
 func newFileShare(dir string, readOnly bool) (*fileShare, error) {
@@ -260,6 +261,9 @@ func (s *fileShare) upload(w http.ResponseWriter, r *http.Request, dir string) {
 		}
 		logf("Received %s from %s", target, who(r))
 		count++
+	}
+	if count > 0 && s.notify != nil {
+		s.notify(noteUploads, deviceName(r.UserAgent()), count, "")
 	}
 	http.Redirect(w, r, r.URL.Path+fmt.Sprintf("?done=%d", count), http.StatusSeeOther)
 }

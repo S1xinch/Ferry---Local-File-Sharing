@@ -383,6 +383,12 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">Settings</h3><span class="sub" id="prefs-saved"></span></div>
 <div class="section" style="margin-top:4px">Starting Ferry</div>
 <label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
+<div class="section">Notifications</div>
+<p class="hint">Ferry tells you in a notification, unless its window is in front.</p>
+<label class="check"><input type="checkbox" data-note="uploads"><span>Someone sends you files</span></label>
+<label class="check"><input type="checkbox" data-note="texts"><span>Someone sends you a text</span></label>
+<label class="check"><input type="checkbox" data-note="transfers"><span>Transfers that took a while are finished</span></label>
+<label class="check"><input type="checkbox" data-note="update"><span>An update is ready to install</span></label>
 <div class="section">Updates</div>
 <div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
 <button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
@@ -472,7 +478,7 @@ function ico(dir) {
 
 function call(path, body) {
   return fetch(path, {
-    method: body === undefined && path === "/api/state" ? "GET" : "POST",
+    method: body === undefined && path.indexOf("/api/state") === 0 ? "GET" : "POST",
     headers: {"X-Ferry": "1", "Content-Type": "application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(function (r) {
@@ -921,6 +927,7 @@ function savePrefs() {
     keepRemoved: $("keepremoved").checked,
     openAtLogin: $("openatlogin").checked,
     transfers: parseInt($("parallel").value, 10) || 0,
+    quiet: quietNotes(),
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -941,6 +948,13 @@ $("openatlogin").onchange = function () {
 };
 $("port").onchange = savePrefsQuiet;
 $("parallel").onchange = savePrefsQuiet;
+function noteBoxes() { return Array.prototype.slice.call(document.querySelectorAll("[data-note]")); }
+function quietNotes() {
+  var q = {};
+  noteBoxes().forEach(function (b) { if (!b.checked) q[b.dataset.note] = true; });
+  return q;
+}
+noteBoxes().forEach(function (b) { b.onchange = savePrefsQuiet; });
 
 function renderSettings(s) {
   var p = s.settings.prefs || {};
@@ -951,6 +965,7 @@ function renderSettings(s) {
     $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
     $("parallel").value = String(p.transfers || 2);
+    noteBoxes().forEach(function (b) { b.checked = !(p.quiet || {})[b.dataset.note]; });
     prefsFilled = true;
   }
   var u = s.update || {};
@@ -1534,7 +1549,7 @@ function render(s) {
 }
 
 function refresh() {
-  return call("/api/state").then(function (s) {
+  return call("/api/state" + (document.hasFocus() && !document.hidden ? "?focus=1" : "")).then(function (s) {
     if (!closing) $("offline").classList.remove("show");
     render(s);
   }).catch(function () { offline(closing || "Ferry has closed. Open Ferry again to keep sharing."); });
