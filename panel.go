@@ -382,7 +382,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="section">Activity</div>
 <div class="logbox"><table class="log"><tbody id="all-log"></tbody></table></div>
 <div class="section">About</div>
-<p class="hint">Ferry keeps its settings on this computer only. <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">See what changed in each version</a>.</p>
+<p class="hint">Ferry keeps its settings on this computer only. <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">See what changed in each version</a>. Something not working, or an idea? <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/issues/new/choose" target="_blank" rel="noopener">Tell me on GitHub</a>.</p>
 <div class="dlg-btns"><button type="button" class="danger" id="quit">Quit Ferry</button><span class="grow"></span><button class="primary" value="done">Done</button></div>
 </form></dialog>
 
