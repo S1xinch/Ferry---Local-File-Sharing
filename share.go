@@ -191,6 +191,7 @@ var activity struct {
 func logf(format string, a ...any) {
 	line := time.Now().Format("15:04:05") + "  " + fmt.Sprintf(format, a...)
 	fmt.Println(line)
+	writeLog(line)
 	activity.mu.Lock()
 	activity.lines = append(activity.lines, line)
 	if len(activity.lines) > 200 {
