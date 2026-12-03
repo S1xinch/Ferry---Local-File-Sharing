@@ -381,11 +381,12 @@ dialog h3{margin:0 0 10px;font-size:16px}
 
 <dialog id="settings"><form method="dialog">
 <div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">Settings</h3><span class="sub" id="prefs-saved"></span></div>
-<div class="section" style="margin-top:4px">Updates</div>
+<div class="section" style="margin-top:4px">Starting Ferry</div>
+<label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
+<div class="section">Updates</div>
 <div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
 <button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
 <p class="hint" id="check-status"></p>
-<label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
 <label class="check"><input type="checkbox" id="autoupdate"><span>Check for updates automatically<span class="hint">When Ferry opens and every 6 hours while it runs. Nothing is installed until you choose to restart.</span></span></label>
 <div class="section">Network</div>
 <label class="check"><input type="checkbox" id="findable"><span>Let other computers on this Wi-Fi find this one<span class="hint">Only while you share a folder. They still need the PIN to open it.</span></span></label>
@@ -402,7 +403,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="logbox"><table class="log"><tbody id="all-log"></tbody></table></div>
 <div class="section">About</div>
 <p class="hint">Ferry keeps its settings on this computer only. <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">See what changed in each version</a>. Something not working, or an idea? <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/issues/new/choose" target="_blank" rel="noopener">Tell me on GitHub</a>.</p>
-<div style="display:flex;gap:8px;align-items:center"><span class="grow hint" style="margin:0">Reporting a problem? Copy the details and paste them into your message. Links and PINs are left out.</span><button type="button" class="small" id="copy-details">Copy details</button></div>
+<div style="display:flex;gap:8px;align-items:center"><span class="grow hint" style="margin:0">Reporting a problem? Copy the details and paste them into your message. Login codes and your user folder name are left out.</span><button type="button" class="small" id="copy-details">Copy details</button></div>
 <div class="dlg-btns"><button type="button" class="danger" id="quit">Quit Ferry</button><span class="grow"></span><button class="primary" value="done">Done</button></div>
 </form></dialog>
 
@@ -643,9 +644,18 @@ $("start").onclick = function () {
 };
 $("stop").onclick = function () { call("/api/stop", {}).then(function () { formFilled = false; refresh(); }); };
 
+// copyText puts text on the clipboard and says done; it returns whether it worked.
 function copyText(text, done) {
-  navigator.clipboard.writeText(text).then(function () { toast(done); },
-    function () { toast("Could not copy. Select it and copy it yourself.", true); });
+  function fallback() {
+    var t = el("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    t.remove();
+    if (!ok) throw new Error("copy failed");
+  }
+  var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).catch(fallback) : Promise.resolve().then(fallback);
+  return p.then(function () { if (done) toast(done); return true; },
+    function () { toast("Could not copy. Select it and copy it yourself.", true); return false; });
 }
 function copyLink(url) { copyText(url, "Link copied"); }
 
@@ -882,17 +892,9 @@ var prefsFilled = false, savedTimer = null;
 $("open-settings").onclick = function () { $("settings").showModal(); };
 
 // Copy details: the version and recent log lines, for a bug report.
-function copyText(text) {
-  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
-  return new Promise(function (done, fail) {
-    var t = el("textarea"); t.value = text; document.body.appendChild(t); t.select();
-    var ok = document.execCommand("copy"); t.remove(); ok ? done() : fail();
-  });
-}
 $("copy-details").onclick = function () {
-  call("/api/details", {}).then(function (j) { return copyText(j.text); })
-    .then(function () { toast("Details copied. Paste them into your message on GitHub."); })
-    .catch(function () { toast("could not copy the details", true); });
+  call("/api/details", {}).then(function (j) { return copyText(j.text, "Details copied. Paste them into your message on GitHub."); })
+    .catch(function (e) { toast(e.message, true); });
 };
 
 $("check").onclick = function () {
