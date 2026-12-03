@@ -84,6 +84,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      # Ferry checks its update download against this file before installing.
+      - run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.version.outputs.tag }}

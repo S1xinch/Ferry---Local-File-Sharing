@@ -3,6 +3,8 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -181,10 +183,16 @@ func (a *app) checkForUpdate() {
 		return
 	}
 	want := assetFor(runtime.GOOS, runtime.GOARCH)
-	url := ""
+	url, sumsURL := "", ""
 	for _, as := range rel.Assets {
-		if as.Name == want && strings.HasPrefix(as.URL, downloadPfx) {
+		if !strings.HasPrefix(as.URL, downloadPfx) {
+			continue
+		}
+		switch as.Name {
+		case want:
 			url = as.URL
+		case sumsFile:
+			sumsURL = as.URL
 		}
 	}
 	if url == "" {
@@ -192,7 +200,12 @@ func (a *app) checkForUpdate() {
 		return
 	}
 	a.setUpdate(func(u *updateState) { u.Status = "Downloading Ferry " + rel.Tag + "..." })
-	path, err := downloadUpdate(url, want)
+	path, err := downloadUpdate(url, want, sumsURL)
+	if errors.Is(err, errMismatch) {
+		logf("Update to %s did not match its published checksum, not installed", rel.Tag)
+		done("The download of Ferry " + rel.Tag + " did not match what was published, so Ferry did not install it. Try again later.")
+		return
+	}
 	if err != nil {
 		logf("Update to %s could not be downloaded: %v", rel.Tag, err)
 		done("Ferry " + rel.Tag + " could not be downloaded. Try again later.")
@@ -206,7 +219,16 @@ func (a *app) checkForUpdate() {
 	logf("Ferry %s is downloaded and ready to install", rel.Tag)
 }
 
-func downloadUpdate(url, asset string) (string, error) {
+// sumsFile is published with each release: one "<sha256>  <file name>" line
+// per download, so a damaged or swapped download is never installed.
+const sumsFile = "SHA256SUMS"
+
+var errMismatch = errors.New("the download does not match its published checksum")
+
+// downloadUpdate fetches the new version into the update folder and checks it.
+// sumsURL is empty for releases made before checksums were published; those
+// are still accepted (with the file-type check only) so nobody gets stuck.
+func downloadUpdate(url, asset, sumsURL string) (string, error) {
 	dir := filepath.Join(configDir(), "update")
 	os.RemoveAll(dir)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -218,6 +240,12 @@ func downloadUpdate(url, asset string) (string, error) {
 		return "", err
 	}
 	if err := checkDownload(file, asset); err != nil {
+		os.RemoveAll(dir)
+		return "", err
+	}
+	if sumsURL == "" {
+		logf("This release has no %s, so the update was checked by file type only", sumsFile)
+	} else if err := checkSum(file, asset, sumsURL); err != nil {
 		os.RemoveAll(dir)
 		return "", err
 	}
@@ -235,6 +263,60 @@ func downloadUpdate(url, asset string) (string, error) {
 		return "", errors.New("the download does not contain Ferry")
 	}
 	return bundle, nil
+}
+
+// checkSum compares the downloaded file with its line in the release's
+// SHA256SUMS. A missing line counts as a mismatch: the file is not vouched for.
+func checkSum(file, asset, sumsURL string) error {
+	resp, err := (&http.Client{Timeout: 30 * time.Second}).Get(sumsURL)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("checksum download failed: %s", resp.Status)
+	}
+	sums, err := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if err != nil {
+		return err
+	}
+	want, ok := sumFor(sums, asset)
+	if !ok {
+		return errMismatch
+	}
+	got, err := fileSum(file)
+	if err != nil {
+		return err
+	}
+	if got != want {
+		return errMismatch
+	}
+	return nil
+}
+
+// sumFor finds asset's checksum in sha256sum output ("<hex>  <name>" or
+// "<hex> *<name>").
+func sumFor(sums []byte, asset string) (string, bool) {
+	for _, line := range strings.Split(string(sums), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 2 && strings.TrimPrefix(f[1], "*") == asset && len(f[0]) == 64 {
+			return strings.ToLower(f[0]), true
+		}
+	}
+	return "", false
+}
+
+func fileSum(path string) (string, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return "", err
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
 func fetchTo(url, file string) error {

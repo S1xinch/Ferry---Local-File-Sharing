@@ -2,9 +2,14 @@ package main
 
 import (
 	"archive/zip"
+	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 )
 
@@ -164,5 +169,36 @@ func TestSwapBundleKeepsTheSameFolder(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(dir, "Ferry.app.new")); !os.IsNotExist(err) {
 		t.Error("Ferry.app.new was left behind")
+	}
+}
+
+func TestCheckSum(t *testing.T) {
+	file := filepath.Join(t.TempDir(), "ferry-linux-x64")
+	if err := os.WriteFile(file, []byte("\x7fELF pretend program"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	good, err := fileSum(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	serve := func(body string) string {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			io.WriteString(w, body)
+		}))
+		t.Cleanup(srv.Close)
+		return srv.URL
+	}
+	other := strings.Repeat("0", 64)
+	if err := checkSum(file, "ferry-linux-x64", serve(other+"  ferry-mac.zip\n"+good+"  ferry-linux-x64\n")); err != nil {
+		t.Errorf("matching checksum refused: %v", err)
+	}
+	if err := checkSum(file, "ferry-linux-x64", serve(good+" *ferry-linux-x64\n")); err != nil {
+		t.Errorf("binary-mode line refused: %v", err)
+	}
+	if err := checkSum(file, "ferry-linux-x64", serve(other+"  ferry-linux-x64\n")); !errors.Is(err, errMismatch) {
+		t.Errorf("wrong checksum: got %v, want mismatch", err)
+	}
+	if err := checkSum(file, "ferry-linux-x64", serve(good+"  ferry-mac.zip\n")); !errors.Is(err, errMismatch) {
+		t.Errorf("missing line: got %v, want mismatch", err)
 	}
 }
