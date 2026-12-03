@@ -20,7 +20,7 @@ var pages = template.Must(template.New("").Parse(`
 {{define "head"}}<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f5fbf'/%3E%3Cpath d='M11 7.5v17M11 7.5h11M11 16h8' stroke='white' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
@@ -54,7 +54,20 @@ progress,input[type=checkbox]{accent-color:var(--accent)}
 </style>
 {{end}}
 
-{{define "login"}}{{template "head"}}<title>Enter PIN</title></head><body>
+{{define "phone-head"}}<meta name="apple-mobile-web-app-title" content="Ferry">
+<link rel="apple-touch-icon" href="/__ferry/icon.png">
+<link rel="manifest" href="/__ferry/manifest.json">
+<style>
+/* Phones: fingers need 44px targets, and inputs under 16px make iOS zoom in. */
+@media (pointer:coarse),(max-width:600px){
+button,.btn{min-height:44px;padding:10px 14px}
+button.small,.btn.small{min-height:40px;padding:8px 12px;font-size:14px}
+input,select,textarea{font-size:16px}
+main{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+}
+</style>{{end}}
+
+{{define "login"}}{{template "head"}}{{template "phone-head"}}<title>Enter PIN</title></head><body>
 <main style="max-width:380px;padding-top:12vh">
 <form class="card" method="post" style="padding:24px">
 <h1 style="margin:0 0 4px;font-size:22px">Enter the PIN</h1>
@@ -93,6 +106,18 @@ progress{width:100%;margin-top:10px}
 #tlist .msg{flex:1;min-width:0}
 #tlist .meta{font-size:12px}
 .ttext{white-space:pre-wrap;overflow-wrap:anywhere;max-height:12em;overflow:auto}
+.tap-hint{display:none}
+@media (pointer:coarse){.drop-hint{display:none}.tap-hint{display:inline}}
+/* On a phone the send button stays at the bottom of the screen, under a thumb. */
+@media (max-width:600px){
+body.can-send main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+#drop{border:0;padding:0;background:none;text-align:left;margin-bottom:12px}
+#drop>p:first-of-type{display:none}
+#drop .primary{position:fixed;z-index:5;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));
+bottom:calc(16px + env(safe-area-inset-bottom));width:auto;min-height:52px;font-size:16px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+#status:empty{display:none}
+nav{font-size:17px}
+}
 </style>{{end}}
 
 {{define "texts"}}<div class="card texts" id="texts"{{if .ReadOnly}} hidden{{end}}>
@@ -161,12 +186,13 @@ load();setInterval(load,3000);document.addEventListener('visibilitychange',load)
 
 {{define "upload"}}<form id="drop" method="post" enctype="multipart/form-data">
 <input id="pick" type="file" name="files" multiple hidden>
-<p style="margin:0 0 10px">Drop files here to send them to this folder</p>
-<button type="button" class="primary" onclick="pick.click()">Choose files</button>
+<p style="margin:0 0 10px"><span class="drop-hint">Drop files here to send them to this folder</span><span class="tap-hint">Send photos or files to this folder</span></p>
+<button type="button" class="primary" onclick="pick.click()"><span class="drop-hint">Choose files</span><span class="tap-hint">Send files</span></button>
 <progress id="prog" value="0" max="100" hidden></progress>
 <p id="status" class="muted" style="margin:8px 0 0"></p>
 </form>
 <script>
+document.body.classList.add('can-send');
 const drop=document.getElementById('drop'),pick=document.getElementById('pick'),prog=document.getElementById('prog'),status=document.getElementById('status');
 function send(files){
   if(!files.length)return;
@@ -184,7 +210,7 @@ pick.onchange=()=>send(pick.files);
 drop.addEventListener('drop',e=>send(e.dataTransfer.files));
 </script>{{end}}
 
-{{define "list"}}{{template "head"}}<title>{{.Title}}</title>
+{{define "list"}}{{template "head"}}{{template "phone-head"}}<title>{{.Title}}</title>
 {{template "visitor-css"}}
 <style>
 table{width:100%;border-collapse:collapse}
@@ -201,15 +227,37 @@ td.meta{color:var(--dim);white-space:nowrap;font-size:13px;text-align:right;font
 td.act{width:1%;white-space:nowrap}
 td.act a{font-size:13px}
 @media (max-width:560px){td.meta.date{display:none}}
+@media (pointer:coarse),(max-width:600px){
+td{padding:6px 10px}
+td.name a{display:block;padding:10px 0}
+td.act a{display:inline-block;padding:12px 4px;min-width:44px;text-align:center}
+}
+.views{display:inline-flex}
+.views button{border-radius:0}
+.views button:first-child{border-radius:4px 0 0 4px}
+.views button:last-child{border-radius:0 4px 4px 0;margin-left:-1px}
+.views button.on{background:var(--sel);border-color:var(--accent);color:var(--accent);position:relative}
+/* The grid: big thumbnails with the name under each, for folders of photos. */
+#files[data-view=grid] table{display:block;padding:8px}
+#files[data-view=grid] tbody{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px}
+#files[data-view=grid] tr{display:flex;flex-direction:column;min-width:0}
+#files[data-view=grid] tbody tr:hover{background:none}
+#files[data-view=grid] td{border:0;padding:0}
+#files[data-view=grid] td.meta,#files[data-view=grid] td.act{display:none}
+#files[data-view=grid] td.thumb,#files[data-view=grid] td.thumb a{width:100%;height:auto}
+#files[data-view=grid] td.thumb img,#files[data-view=grid] .tile{width:100%;height:auto;aspect-ratio:1}
+#files[data-view=grid] td.name a{display:block;padding:4px 2px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:600px){#files[data-view=grid] tbody{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}}
 </style></head><body><main>
 <nav>{{range $i, $c := .Crumbs}}{{if $i}}<span>/</span>{{end}}<a href="{{$c.Href}}">{{$c.Name}}</a>{{end}}</nav>
 {{if .Notice}}<div class="card notice">{{.Notice}}</div>{{end}}
 <div class="bar"><span class="muted grow">{{len .Entries}} items</span>
+{{if .Entries}}<span class="views" role="group" aria-label="Show as"><button type="button" class="small" data-view="list">List</button><button type="button" class="small" data-view="grid">Grid</button></span>{{end}}
 <a class="btn" href="?zip">Download all as zip</a>
 <a class="btn" href="/__ferry/logout">Log out</a></div>
 {{template "texts" .}}
 {{if not .ReadOnly}}{{template "upload" .}}{{end}}
-<div class="card">{{if .Entries}}<table>
+<div class="card" id="files" data-view="{{if .Photos}}grid{{else}}list{{end}}">{{if .Entries}}<table>
 {{range .Entries}}<tr>
 <td class="thumb"><a href="{{.Href}}" tabindex="-1" aria-hidden="true">{{if .Thumb}}<img src="{{.Href}}?thumb" alt="" loading="lazy" decoding="async">{{else if .IsDir}}<span class="tile dir">Folder</span>{{else}}<span class="tile">{{.Badge}}</span>{{end}}</a></td>
 <td class="name"><a href="{{.Href}}">{{.Name}}</a></td>
@@ -218,9 +266,23 @@ td.act a{font-size:13px}
 <td class="act">{{if .IsDir}}<a href="{{.Href}}?zip">zip</a>{{else}}<a href="{{.Href}}?dl">download</a>{{end}}</td>
 </tr>{{end}}
 </table>{{else}}<p class="muted" style="padding:14px;margin:0">This folder is empty.</p>{{end}}</div>
+<script>
+(function(){
+// List or grid: the visitor's last choice wins over the folder's default.
+const files=document.getElementById('files'),btns=document.querySelectorAll('.views button');
+function set(v,save){
+  files.dataset.view=v;
+  btns.forEach(b=>{b.classList.toggle('on',b.dataset.view===v);b.setAttribute('aria-pressed',b.dataset.view===v)});
+  if(save)try{localStorage.setItem('ferry-view',v)}catch(e){}
+}
+let v=files.dataset.view;try{v=localStorage.getItem('ferry-view')||v}catch(e){}
+set(v,false);
+btns.forEach(b=>b.onclick=()=>set(b.dataset.view,true));
+})();
+</script>
 </main></body></html>{{end}}
 
-{{define "drop"}}{{template "head"}}<title>Send files to {{.Title}}</title>
+{{define "drop"}}{{template "head"}}{{template "phone-head"}}<title>Send files to {{.Title}}</title>
 {{template "visitor-css"}}</head><body><main>
 <nav><span style="color:var(--text)">Send files to {{.Title}}</span></nav>
 {{if .Notice}}<div class="card notice">{{.Notice}} Thank you.</div>{{end}}

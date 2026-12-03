@@ -80,6 +80,8 @@ func startShare(cfg config) (*share, error) {
 	mux := http.NewServeMux()
 	mux.HandleFunc("/__ferry/login", s.auth.loginHandler)
 	mux.HandleFunc("/__ferry/logout", s.auth.logoutHandler)
+	mux.HandleFunc("GET /__ferry/icon.png", serveTouchIcon)
+	mux.HandleFunc("GET /__ferry/manifest.json", serveManifest)
 	if cfg.mode == "files" {
 		mux.Handle("/__ferry/texts", s.auth.require(s.track(http.HandlerFunc(s.textsHandler))))
 	}

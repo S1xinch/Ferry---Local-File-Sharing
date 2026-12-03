@@ -153,6 +153,7 @@ type listPage struct {
 	Entries  []entry
 	ReadOnly bool
 	Notice   string
+	Photos   bool // mostly pictures: start in the grid of thumbnails
 }
 
 // serveDrop is the whole share in drop box mode: a page to upload files into
@@ -219,6 +220,13 @@ func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des [
 		}
 		page.Entries = append(page.Entries, e)
 	}
+	thumbs := 0
+	for _, e := range page.Entries {
+		if e.Thumb {
+			thumbs++
+		}
+	}
+	page.Photos = thumbs >= 4 && thumbs*2 >= len(page.Entries)
 	render(w, "list", page)
 }
 
