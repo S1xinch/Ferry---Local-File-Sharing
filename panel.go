@@ -273,6 +273,15 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <option value="240">After 4 hours</option>
 <option value="1440">After 1 day</option>
 </select></div>
+<div class="field"><label for="limit">Speed limit</label>
+<select id="limit" style="width:auto">
+<option value="0">No limit</option>
+<option value="1">1 MB a second</option>
+<option value="5">5 MB a second</option>
+<option value="10">10 MB a second</option>
+<option value="25">25 MB a second</option>
+</select>
+<p class="hint">For everyone together. Use it if sharing slows down the internet for others at home.</p></div>
 <p class="error" id="err" hidden></p>
 <div class="row-btns"><button type="button" class="primary" id="start">Start sharing</button></div>
 </div>
@@ -618,7 +627,8 @@ $("start").onclick = function () {
   call("/api/start", {
     mode: mode, folder: $("folder").value, target: parseInt($("target").value, 10) || 0,
     uploads: acc !== "view", dropOnly: acc === "drop", internet: $("internet").checked, keepPin: $("keeppin").checked,
-    stopAfter: parseInt($("stopafter").value, 10) || 0
+    stopAfter: parseInt($("stopafter").value, 10) || 0,
+    limit: parseInt($("limit").value, 10) || 0
   }).then(refresh).catch(function (e) { showError("err", e.message); })
     .finally(function () { $("start").disabled = false; });
 };
@@ -1395,6 +1405,8 @@ function render(s) {
     setAccess(st.dropOnly ? "drop" : st.uploads ? "upload" : "view");
     $("stopafter").value = String(st.stopAfter || 0);
     if (!$("stopafter").value) $("stopafter").value = "0";
+    $("limit").value = String(st.limit || 0);
+    if (!$("limit").value) $("limit").value = "0";
     $("internet").checked = !!st.internet;
     $("keeppin").checked = !!st.keepPin;
     if (!$("server").value) $("server").value = st.server || "";

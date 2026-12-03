@@ -30,6 +30,7 @@ type config struct {
 	hidden   bool // do not answer "who is sharing?" on the Wi-Fi
 
 	stopAfter  time.Duration // stop sharing by itself after this long, 0 for never
+	limit      int64         // speed limit for the whole share in bytes per second, 0 for none
 	printTexts bool          // terminal version: print texts visitors send
 }
 
@@ -76,6 +77,7 @@ Options:
   --read-only       files mode: disable uploads
   --drop            files mode: people can upload but cannot see the folder
   --stop-after 1h   stop sharing by itself after this long (like 30m or 2h)
+  --limit 5MB       keep the whole share under this speed per second (like 500KB or 5MB)
 `, version)
 }
 
@@ -89,6 +91,8 @@ func parseArgs(args []string) (config, error) {
 	fs.BoolVar(&cfg.readOnly, "read-only", false, "")
 	fs.BoolVar(&cfg.dropOnly, "drop", false, "")
 	fs.DurationVar(&cfg.stopAfter, "stop-after", 0, "")
+	var limit string
+	fs.StringVar(&limit, "limit", "", "")
 
 	// Allow flags before or after the positional argument.
 	var positional []string
@@ -134,6 +138,13 @@ func parseArgs(args []string) (config, error) {
 	}
 	if cfg.dropOnly && cfg.readOnly {
 		return cfg, errors.New("--drop and --read-only cannot be used together")
+	}
+	if limit != "" {
+		n, err := parseSpeed(limit)
+		if err != nil {
+			return cfg, err
+		}
+		cfg.limit = n
 	}
 	if cfg.stopAfter < 0 {
 		return cfg, errors.New("--stop-after needs a length of time, like 30m or 2h")
