@@ -34,6 +34,7 @@ type settings struct {
 	Uploads      bool   `json:"uploads"`
 	DropOnly     bool   `json:"dropOnly"`  // visitors can only upload, not see the folder
 	StopAfter    int    `json:"stopAfter"` // minutes until sharing stops by itself, 0 for never
+	Limit        int    `json:"limit"`     // speed limit in MB per second, 0 for none
 	Internet     bool   `json:"internet"`
 	KeepPIN      bool   `json:"keepPin"`      // reuse the same PIN when sharing starts again
 	PIN          string `json:"pin"`          // saved only while KeepPIN is on
@@ -449,6 +450,9 @@ func (a *app) start(r *http.Request) (any, error) {
 	if in.StopAfter < 0 || in.StopAfter > 7*24*60 {
 		return nil, errors.New("choose when sharing should stop by itself")
 	}
+	if in.Limit < 0 || in.Limit > 1000 {
+		return nil, errors.New("choose a speed limit")
+	}
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -458,7 +462,8 @@ func (a *app) start(r *http.Request) (any, error) {
 	// Keep the receive settings and the Settings page choices when sharing.
 	in.Server, in.MirrorFolder, in.PIN, in.Prefs = a.settings.Server, a.settings.MirrorFolder, "", a.settings.Prefs
 	cfg := config{mode: in.Mode, internet: in.Internet, readOnly: !in.Uploads && !in.DropOnly,
-		port: in.Prefs.Port, hidden: in.Prefs.Hidden, stopAfter: time.Duration(in.StopAfter) * time.Minute}
+		port: in.Prefs.Port, hidden: in.Prefs.Hidden, stopAfter: time.Duration(in.StopAfter) * time.Minute,
+		limit: int64(in.Limit) << 20}
 	switch in.Mode {
 	case "files":
 		if in.Folder == "" {

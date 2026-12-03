@@ -82,7 +82,7 @@ func startShare(cfg config) (*share, error) {
 	if cfg.mode == "files" {
 		mux.Handle("/__ferry/texts", s.auth.require(s.track(http.HandlerFunc(s.textsHandler))))
 	}
-	mux.Handle("/", s.auth.require(s.track(app)))
+	mux.Handle("/", s.auth.require(s.track(newLimiter(cfg.limit).limit(app))))
 	s.srv = &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		if err := s.srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
