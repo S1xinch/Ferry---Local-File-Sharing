@@ -165,7 +165,7 @@ func (s *fileShare) serveDrop(w http.ResponseWriter, r *http.Request, p string) 
 	}
 	switch r.Method {
 	case http.MethodGet, http.MethodHead:
-		render(w, "drop", listPage{Title: s.name, Notice: doneNotice(r)})
+		render(w, r, "drop", listPage{Title: s.name, Notice: doneNotice(r)})
 	case http.MethodPost:
 		s.upload(w, r, p)
 	default:
@@ -176,17 +176,15 @@ func (s *fileShare) serveDrop(w http.ResponseWriter, r *http.Request, p string) 
 // doneNotice is the message shown after an upload, which redirects with ?done=<count>.
 func doneNotice(r *http.Request) string {
 	n, err := strconv.Atoi(r.URL.Query().Get("done"))
-	switch {
-	case err != nil || n < 0:
+	if err != nil || n < 0 {
 		return ""
-	case n == 1:
-		return "1 file uploaded."
 	}
-	return fmt.Sprintf("%d files uploaded.", n)
+	return trn(pickLang("", acceptLang(r)), n, "1 file uploaded.", "{n} files uploaded.")
 }
 
 func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des []os.DirEntry) {
 	page := listPage{Title: s.name, ReadOnly: s.readOnly, Notice: doneNotice(r)}
+	L := pickLang("", acceptLang(r))
 
 	page.Crumbs = []crumb{{Name: s.name, Href: "/"}}
 	if p != "." {
@@ -211,7 +209,7 @@ func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des [
 		e := entry{Name: d.Name(), Href: url.PathEscape(d.Name()), IsDir: d.IsDir(), Modified: info.ModTime().Format("2 Jan 2006 15:04")}
 		if d.IsDir() {
 			e.Href += "/"
-			e.Size = "folder"
+			e.Size = tr(L, "folder")
 		} else {
 			e.Size = humanSize(info.Size())
 			ext := strings.ToLower(path.Ext(d.Name()))
@@ -227,7 +225,7 @@ func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des [
 		}
 	}
 	page.Photos = thumbs >= 4 && thumbs*2 >= len(page.Entries)
-	render(w, "list", page)
+	render(w, r, "list", page)
 }
 
 func (s *fileShare) upload(w http.ResponseWriter, r *http.Request, dir string) {

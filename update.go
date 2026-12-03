@@ -158,28 +158,29 @@ func (a *app) checkForUpdate() {
 		return
 	}
 	a.update.Checking = true
-	a.update.Status = "Checking..."
 	a.mu.Unlock()
+	L := a.lang()
+	a.setUpdate(func(u *updateState) { u.Status = tr(L, "Checking...") })
 	done := func(status string) {
 		a.setUpdate(func(u *updateState) { u.Checking, u.Status = false, status })
 	}
 
 	if version == "dev" {
-		done("This is a development copy of Ferry, so it does not update itself.")
+		done(tr(L, "This is a development copy of Ferry, so it does not update itself."))
 		return
 	}
 	rel, err := fetchLatest()
 	if err != nil {
-		done("Could not reach GitHub to check. Try again later.")
+		done(tr(L, "Could not reach GitHub to check. Try again later."))
 		return
 	}
-	checked := " Last checked at " + time.Now().Format("15:04") + "."
+	checked := " " + tr(L, "Last checked at {time}.", "time", time.Now().Format("15:04"))
 	if !newer(rel.Tag, version) {
-		done("You have the latest version." + checked)
+		done(tr(L, "You have the latest version.") + checked)
 		return
 	}
 	if why := selfUpdateProblem(); why != "" {
-		done("Ferry " + rel.Tag + " is out, but this copy cannot update itself. " + why)
+		done(tr(L, "Ferry {version} is out, but this copy cannot update itself.", "version", rel.Tag) + " " + tr(L, why))
 		return
 	}
 	want := assetFor(runtime.GOOS, runtime.GOARCH)
@@ -196,28 +197,28 @@ func (a *app) checkForUpdate() {
 		}
 	}
 	if url == "" {
-		done("Ferry " + rel.Tag + " is out, but the download for this computer is not ready yet. Check again in a few minutes." + checked)
+		done(tr(L, "Ferry {version} is out, but the download for this computer is not ready yet. Check again in a few minutes.", "version", rel.Tag) + checked)
 		return
 	}
-	a.setUpdate(func(u *updateState) { u.Status = "Downloading Ferry " + rel.Tag + "..." })
+	a.setUpdate(func(u *updateState) { u.Status = tr(L, "Downloading Ferry {version}...", "version", rel.Tag) })
 	path, err := downloadUpdate(url, want, sumsURL)
 	if errors.Is(err, errMismatch) {
 		logf("Update to %s did not match its published checksum, not installed", rel.Tag)
-		done("The download of Ferry " + rel.Tag + " did not match what was published, so Ferry did not install it. Try again later.")
+		done(tr(L, "The download of Ferry {version} did not match what was published, so Ferry did not install it. Try again later.", "version", rel.Tag))
 		return
 	}
 	if err != nil {
 		logf("Update to %s could not be downloaded: %v", rel.Tag, err)
-		done("Ferry " + rel.Tag + " could not be downloaded. Try again later.")
+		done(tr(L, "Ferry {version} could not be downloaded. Try again later.", "version", rel.Tag))
 		return
 	}
 	a.mu.Lock()
 	a.staged = &stagedUpdate{version: rel.Tag, path: path}
 	a.update = updateState{Version: rel.Tag, Ready: true,
-		Status: "Ferry " + rel.Tag + " is downloaded. Restart Ferry to switch to it."}
+		Status: tr(L, "Ferry {version} is downloaded. Restart Ferry to switch to it.", "version", rel.Tag)}
 	a.mu.Unlock()
 	logf("Ferry %s is downloaded and ready to install", rel.Tag)
-	a.notes.note(noteUpdate, "", 1, "Ferry "+rel.Tag+" is downloaded. Open Ferry and choose Restart to update.")
+	a.notes.note(noteUpdate, "", 1, tr(L, "Ferry {version} is downloaded. Open Ferry and choose Restart to update.", "version", rel.Tag))
 }
 
 // sumsFile is published with each release: one "<sha256>  <file name>" line
@@ -432,7 +433,7 @@ func selfUpdateProblem() string {
 		self, err = filepath.EvalSymlinks(self)
 	}
 	if err != nil {
-		return "Download the new version from GitHub instead."
+		return phrase("Download the new version from GitHub instead.")
 	}
 	place := filepath.Dir(self)
 	if runtime.GOOS == "darwin" {
@@ -445,9 +446,9 @@ func selfUpdateProblem() string {
 	f, err := os.CreateTemp(place, ".ferry-write-test-*")
 	if err != nil {
 		if runtime.GOOS == "darwin" {
-			return "Ferry is not allowed to change the folder it is in. Move Ferry into your Applications folder and open it from there."
+			return phrase("Ferry is not allowed to change the folder it is in. Move Ferry into your Applications folder and open it from there.")
 		}
-		return "Ferry is not allowed to change the folder it is in. Move it to a folder you own, like Downloads or Documents."
+		return phrase("Ferry is not allowed to change the folder it is in. Move it to a folder you own, like Downloads or Documents.")
 	}
 	f.Close()
 	os.Remove(f.Name())
@@ -460,10 +461,10 @@ func selfUpdateProblem() string {
 func macBundle(self string) (bundle, why string) {
 	bundle = filepath.Dir(filepath.Dir(filepath.Dir(self)))
 	if filepath.Ext(bundle) != ".app" {
-		return "", "This copy of Ferry is not the Mac app. Download the new version from GitHub instead."
+		return "", phrase("This copy of Ferry is not the Mac app. Download the new version from GitHub instead.")
 	}
 	if strings.Contains(bundle, "/AppTranslocation/") {
-		return "", "macOS is running it from a temporary read-only copy. Move Ferry into your Applications folder, then open it from there."
+		return "", phrase("macOS is running it from a temporary read-only copy. Move Ferry into your Applications folder, then open it from there.")
 	}
 	return bundle, ""
 }
@@ -628,7 +629,8 @@ func (a *app) updateNow(r *http.Request) (any, error) {
 	target, err := a.installUpdate()
 	if err != nil {
 		logf("Update could not be installed: %v", err)
-		a.setUpdate(func(u *updateState) { u.Status = "The update could not be installed: " + err.Error() })
+		msg := tr(a.lang(), "The update could not be installed: {why}", "why", err.Error())
+		a.setUpdate(func(u *updateState) { u.Status = msg })
 		return nil, err
 	}
 	a.mu.Lock()
