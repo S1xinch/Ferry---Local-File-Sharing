@@ -34,6 +34,7 @@ type settings struct {
 	Uploads      bool   `json:"uploads"`
 	DropOnly     bool   `json:"dropOnly"`  // visitors can only upload, not see the folder
 	StopAfter    int    `json:"stopAfter"` // minutes until sharing stops by itself, 0 for never
+	Limit        int    `json:"limit"`     // speed limit in MB per second, 0 for none
 	Internet     bool   `json:"internet"`
 	KeepPIN      bool   `json:"keepPin"`      // reuse the same PIN when sharing starts again
 	PIN          string `json:"pin"`          // saved only while KeepPIN is on
@@ -48,6 +49,10 @@ type prefs struct {
 	AutoUpdate bool `json:"autoUpdate"` // check for updates on open and every few hours
 	Hidden     bool `json:"hidden"`     // do not answer "who is sharing?" on the Wi-Fi
 	Port       int  `json:"port"`       // port to share on, 0 for automatic
+	// KeepRemoved keeps files receive mode moved aside for good, instead of
+	// clearing them out after 30 days.
+	KeepRemoved bool `json:"keepRemoved"`
+	OpenAtLogin bool `json:"openAtLogin"` // open Ferry when this user signs in
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -121,6 +126,12 @@ func runApp() (string, error) {
 		settings: settings{Mode: "files", Target: 3000, Uploads: true, Prefs: prefs{AutoUpdate: true}},
 	}
 	a.loadSettings()
+	startProblemLog(dir)
+	defer stopProblemLog()
+	logf("Ferry %s opened", version)
+	if a.settings.Prefs.OpenAtLogin && version != "dev" {
+		setOpenAtLogin(true) // keeps the entry pointing at this copy if Ferry was moved
+	}
 	cleanupUpdateLeftovers()
 	if err := os.WriteFile(tokenFile, []byte(a.token), 0o600); err != nil {
 		return "", err
@@ -266,11 +277,14 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/text", a.api(a.sendText))
 	mux.HandleFunc("POST /api/text/clear", a.api(a.clearTexts))
 	mux.HandleFunc("POST /api/mirror/stop", a.api(a.stopMirror))
+	mux.HandleFunc("POST /api/mirror/removed", a.api(a.removedList))
+	mux.HandleFunc("POST /api/mirror/restore", a.api(a.removedRestore))
 	mux.HandleFunc("POST /api/discover", a.api(a.discover))
 	mux.HandleFunc("POST /api/quit", a.api(a.quitHandler))
 	mux.HandleFunc("POST /api/update", a.api(a.updateNow))
 	mux.HandleFunc("POST /api/update/check", a.api(a.checkNow))
 	mux.HandleFunc("POST /api/prefs", a.api(a.savePrefs))
+	mux.HandleFunc("POST /api/details", a.api(a.details))
 	mux.HandleFunc("POST /api/remote/connect", a.api(a.remoteConnect))
 	mux.HandleFunc("POST /api/remote/disconnect", a.api(a.remoteDisconnect))
 	mux.HandleFunc("POST /api/remote/list", a.api(a.remoteList))
@@ -280,6 +294,9 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/remote/forget", a.api(a.remoteForget))
 	mux.HandleFunc("POST /api/remote/untrust", a.api(a.untrust))
 	mux.HandleFunc("POST /api/local/list", a.api(a.localList))
+	mux.HandleFunc("POST /api/local/mkdir", a.api(a.localMkdir))
+	mux.HandleFunc("POST /api/local/rename", a.api(a.localRename))
+	mux.HandleFunc("POST /api/local/delete", a.api(a.localDelete))
 	mux.HandleFunc("POST /api/transfer", a.api(a.remoteTransfer))
 	mux.HandleFunc("POST /api/transfer/cancel", a.api(a.transferCancel))
 	mux.HandleFunc("POST /api/transfer/clear", a.api(a.transferClear))
@@ -437,6 +454,9 @@ func (a *app) start(r *http.Request) (any, error) {
 	if in.StopAfter < 0 || in.StopAfter > 7*24*60 {
 		return nil, errors.New("choose when sharing should stop by itself")
 	}
+	if in.Limit < 0 || in.Limit > 1000 {
+		return nil, errors.New("choose a speed limit")
+	}
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -446,7 +466,8 @@ func (a *app) start(r *http.Request) (any, error) {
 	// Keep the receive settings and the Settings page choices when sharing.
 	in.Server, in.MirrorFolder, in.PIN, in.Prefs = a.settings.Server, a.settings.MirrorFolder, "", a.settings.Prefs
 	cfg := config{mode: in.Mode, internet: in.Internet, readOnly: !in.Uploads && !in.DropOnly,
-		port: in.Prefs.Port, hidden: in.Prefs.Hidden, stopAfter: time.Duration(in.StopAfter) * time.Minute}
+		port: in.Prefs.Port, hidden: in.Prefs.Hidden, stopAfter: time.Duration(in.StopAfter) * time.Minute,
+		limit: int64(in.Limit) << 20}
 	switch in.Mode {
 	case "files":
 		if in.Folder == "" {
@@ -546,6 +567,7 @@ func (a *app) startReceive(in settings, pin string) (any, error) {
 		return nil, fmt.Errorf("cannot use that folder: %w", err)
 	}
 	m := newMirror(in.Server, pin, in.MirrorFolder)
+	m.keep = func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.settings.Prefs.KeepRemoved }
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if err := m.login(ctx); err != nil {
@@ -606,6 +628,15 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	}
 	if p.Port != 0 && p.Port == a.port {
 		return nil, errors.New("that port is used by Ferry itself, pick another one")
+	}
+	a.mu.Lock()
+	changed := p.OpenAtLogin != a.settings.Prefs.OpenAtLogin
+	a.mu.Unlock()
+	if changed {
+		if err := setOpenAtLogin(p.OpenAtLogin); err != nil {
+			logf("Could not change opening at sign-in: %v", err)
+			return nil, errors.New("this computer did not let Ferry change what opens at sign-in")
+		}
 	}
 	a.mu.Lock()
 	a.settings.Prefs = p

@@ -228,9 +228,11 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="app">
 <header>
 <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M11 7.5v17M11 7.5h11M11 16h8"/></svg>Ferry</h1>
-<button type="button" data-go="share" class="on">Share</button>
+<nav aria-label="Pages" style="display:contents">
+<button type="button" data-go="share" class="on" aria-current="page">Share</button>
 <button type="button" data-go="receive">Receive</button>
 <button type="button" data-go="transfer">Transfer files</button>
+</nav>
 <span class="grow"></span>
 <button type="button" id="open-settings">Settings</button>
 </header>
@@ -273,7 +275,16 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <option value="240">After 4 hours</option>
 <option value="1440">After 1 day</option>
 </select></div>
-<p class="error" id="err" hidden></p>
+<div class="field"><label for="limit">Speed limit</label>
+<select id="limit" style="width:auto">
+<option value="0">No limit</option>
+<option value="1">1 MB a second</option>
+<option value="5">5 MB a second</option>
+<option value="10">10 MB a second</option>
+<option value="25">25 MB a second</option>
+</select>
+<p class="hint">For everyone together. Use it if sharing slows down the internet for others at home.</p></div>
+<p class="error" role="alert" id="err" hidden></p>
 <div class="row-btns"><button type="button" class="primary" id="start">Start sharing</button></div>
 </div>
 
@@ -320,7 +331,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="rpin">PIN from the other computer</label>
 <input type="text" id="rpin" class="mono" inputmode="numeric" autocomplete="off" maxlength="12" style="width:140px"></div>
 <p class="hint">Files in this folder are kept the same as on the other computer, so changes you make to them here are overwritten. Files removed there move to a folder called .ferry-removed here. Files you put in this folder yourself are left alone.</p>
-<p class="error" id="rerr" hidden></p>
+<p class="error" role="alert" id="rerr" hidden></p>
 <div class="row-btns"><button type="button" class="primary" id="rstart">Start receiving</button></div>
 </div>
 
@@ -331,6 +342,11 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="stat"><div>Files there<b id="m-files"></b></div><div>Updated<b id="m-changed"></b></div><div>Moved aside<b id="m-removed"></b></div></div>
 <p class="hint" id="mirror-status"></p>
 <div class="row-btns"><button type="button" class="danger" id="mirror-stop">Stop receiving</button></div>
+<div id="removed-box" hidden>
+<div class="section">Replaced and removed</div>
+<p class="hint" style="margin-top:0">Files Ferry moved aside in this folder. Restore puts one back. They are cleared out after 30 days unless you change that in Settings.</p>
+<ul class="plain-list" id="removed-list"></ul>
+</div>
 </div>
 </aside>
 </main>
@@ -346,7 +362,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="pane" id="pane-local" data-side="local">
 <div class="pane-head"><span class="label">This computer</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on this computer"><button type="button" class="small" data-act="refresh">Refresh</button></div>
 <div class="pane-list"></div>
-<div class="pane-foot"><span class="sub grow count"></span><button type="button" class="primary small" data-act="send">Upload to server</button></div>
+<div class="pane-foot"><button type="button" class="small" data-act="mkdir">New folder</button><button type="button" class="small" data-act="rename">Rename</button><button type="button" class="small danger" data-act="delete">Delete</button><span class="sub grow count" style="text-align:right"></span><button type="button" class="primary small" data-act="send">Upload to server</button></div>
 </div>
 <div class="pane" id="pane-remote" data-side="remote">
 <div class="pane-head"><span class="label">Server</span><button type="button" class="small" data-act="up" title="Folder above">Up</button><input type="text" data-act="path" spellcheck="false" aria-label="Folder on the server"><button type="button" class="small" data-act="refresh">Refresh</button></div>
@@ -365,7 +381,9 @@ dialog h3{margin:0 0 10px;font-size:16px}
 
 <dialog id="settings"><form method="dialog">
 <div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">Settings</h3><span class="sub" id="prefs-saved"></span></div>
-<div class="section" style="margin-top:4px">Updates</div>
+<div class="section" style="margin-top:4px">Starting Ferry</div>
+<label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
+<div class="section">Updates</div>
 <div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
 <button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
 <p class="hint" id="check-status"></p>
@@ -375,7 +393,9 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="port">Sharing port</label>
 <input type="number" id="port" min="1024" max="65535" placeholder="Automatic" style="width:160px">
 <p class="hint">Leave empty to pick one automatically. Set a port if you want the address for this computer to stay the same each time. Used the next time sharing starts.</p></div>
-<p class="error" id="prefs-err" hidden></p>
+<p class="error" role="alert" id="prefs-err" hidden></p>
+<div class="section">Receiving</div>
+<label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
 <div class="section">Trusted servers</div>
 <p class="hint">Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed.</p>
 <ul class="plain-list" id="trusted"></ul>
@@ -383,6 +403,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="logbox"><table class="log"><tbody id="all-log"></tbody></table></div>
 <div class="section">About</div>
 <p class="hint">Ferry keeps its settings on this computer only. <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/releases" target="_blank" rel="noopener">See what changed in each version</a>. Something not working, or an idea? <a href="https://github.com/S1xinch/Ferry---Local-File-Sharing/issues/new/choose" target="_blank" rel="noopener">Tell me on GitHub</a>.</p>
+<div style="display:flex;gap:8px;align-items:center"><span class="grow hint" style="margin:0">Reporting a problem? Copy the details and paste them into your message. Login codes and your user folder name are left out.</span><button type="button" class="small" id="copy-details">Copy details</button></div>
 <div class="dlg-btns"><button type="button" class="danger" id="quit">Quit Ferry</button><span class="grow"></span><button class="primary" value="done">Done</button></div>
 </form></dialog>
 
@@ -403,7 +424,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div id="recent-box" hidden><div class="section" style="margin-top:4px">Recent connections</div>
 <div class="recent" id="recent"></div>
 <p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. Passwords are not saved.</p></div>
-<p class="error" id="connect-err" hidden></p>
+<p class="error" role="alert" id="connect-err" hidden></p>
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">Cancel</button><button type="submit" class="primary" id="connect">Connect</button></div>
 </form></dialog>
 
@@ -422,7 +443,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="ask-no">Cancel</button><button type="button" id="ask-ok">OK</button></div>
 </form></dialog>
 
-<div id="toast" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="offline"><div><b>Ferry is not running</b><p id="offline-text" style="margin:6px 0 0"></p></div></div>
 
 <script>
@@ -503,7 +524,10 @@ var page = "share", visited = {};
 function go(p) {
   page = p;
   document.body.dataset.page = p;
-  document.querySelectorAll("[data-go]").forEach(function (b) { b.classList.toggle("on", b.dataset.go === p); });
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.go === p);
+    if (b.dataset.go === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   if (p === "transfer") {
     if (!xfer.local.loaded) loadPane("local", "");
     if (xfer.connected && !xfer.remote.loaded) loadPane("remote", "");
@@ -531,7 +555,10 @@ function renderFoot(s) {
 /* ---------- share ---------- */
 function setMode(m) {
   mode = m;
-  document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === m); });
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.mode === m);
+    b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false");
+  });
   $("files-opts").hidden = m !== "files";
   $("site-opts").hidden = m !== "site";
   $("setup-title").textContent = m === "site" ? "Share a website" : "Share a folder";
@@ -610,15 +637,25 @@ $("start").onclick = function () {
   call("/api/start", {
     mode: mode, folder: $("folder").value, target: parseInt($("target").value, 10) || 0,
     uploads: acc !== "view", dropOnly: acc === "drop", internet: $("internet").checked, keepPin: $("keeppin").checked,
-    stopAfter: parseInt($("stopafter").value, 10) || 0
+    stopAfter: parseInt($("stopafter").value, 10) || 0,
+    limit: parseInt($("limit").value, 10) || 0
   }).then(refresh).catch(function (e) { showError("err", e.message); })
     .finally(function () { $("start").disabled = false; });
 };
 $("stop").onclick = function () { call("/api/stop", {}).then(function () { formFilled = false; refresh(); }); };
 
+// copyText puts text on the clipboard and says done; it returns whether it worked.
 function copyText(text, done) {
-  navigator.clipboard.writeText(text).then(function () { toast(done); },
-    function () { toast("Could not copy. Select it and copy it yourself.", true); });
+  function fallback() {
+    var t = el("textarea"); t.value = text; document.body.appendChild(t); t.select();
+    var ok = false;
+    try { ok = document.execCommand("copy"); } catch (e) {}
+    t.remove();
+    if (!ok) throw new Error("copy failed");
+  }
+  var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(text).catch(fallback) : Promise.resolve().then(fallback);
+  return p.then(function () { if (done) toast(done); return true; },
+    function () { toast("Could not copy. Select it and copy it yourself.", true); return false; });
 }
 function copyLink(url) { copyText(url, "Link copied"); }
 
@@ -752,6 +789,11 @@ function drawFound(errMsg) {
     tr.appendChild(f);
     tr.appendChild(el("td", "mono", c.addr));
     tr.onclick = function () { $("server").value = c.addr; drawFound(); $("rpin").focus(); };
+    // Reachable with the keyboard too: Tab to the row, Enter or Space picks it.
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "button");
+    tr.setAttribute("aria-label", "Receive from " + c.name + ", " + c.folder);
+    tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tr.onclick(); } };
     body.appendChild(tr);
   });
 }
@@ -783,8 +825,37 @@ function renderMirror(mr) {
   var st = $("mirror-status");
   st.className = mr.lastError ? "hint lowtxt" : "hint";
   st.textContent = mr.lastError ? "Waiting to reconnect: " + mr.lastError
-    : mr.lastSync ? "Last checked " + mr.lastSync + ". Updated and moved aside count the files changed at that check. Files removed there are in .ferry-removed here."
+    : mr.lastSync ? "Last checked " + mr.lastSync + ". Updated and moved aside count the files changed at that check."
     : "Connecting...";
+  if (mr.lastSync !== removedKey) { removedKey = mr.lastSync; loadRemoved(); }
+}
+
+// The files receive mode moved into .ferry-removed, each with Restore.
+var removedKey = null;
+function loadRemoved() {
+  call("/api/mirror/removed", {}).then(function (j) {
+    var files = j.files || [], ul = $("removed-list");
+    $("removed-box").hidden = !files.length;
+    ul.textContent = "";
+    files.forEach(function (f) {
+      var li = el("li"), info = el("span", "grow");
+      info.appendChild(el("span", "", f.path));
+      info.appendChild(el("span", "sub", " " + f.when + ", " + fmtSize(f.size)));
+      var b = el("button", "small", "Restore");
+      b.type = "button";
+      b.setAttribute("aria-label", "Restore " + f.path);
+      b.onclick = function () {
+        b.disabled = true;
+        call("/api/mirror/restore", {stamp: f.stamp, path: f.path}).then(function (r) {
+          toast(r.path === f.path ? "Restored " + f.path : "Restored as " + r.path + ", because the other computer still has a file called " + base(f.path));
+          loadRemoved();
+        }).catch(function (e) { b.disabled = false; toast(e.message, true); });
+      };
+      li.appendChild(info);
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }).catch(function () {});
 }
 
 /* ---------- updates, settings, quit ---------- */
@@ -820,6 +891,12 @@ $("update-later").onclick = function () { laterVersion = (last && last.update.ve
 var prefsFilled = false, savedTimer = null;
 $("open-settings").onclick = function () { $("settings").showModal(); };
 
+// Copy details: the version and recent log lines, for a bug report.
+$("copy-details").onclick = function () {
+  call("/api/details", {}).then(function (j) { return copyText(j.text, "Details copied. Paste them into your message on GitHub."); })
+    .catch(function (e) { toast(e.message, true); });
+};
+
 $("check").onclick = function () {
   $("check").disabled = true;
   $("check-status").textContent = "Checking...";
@@ -833,9 +910,11 @@ $("check-install").onclick = function () { $("update-go").onclick(); };
 function savePrefs() {
   $("prefs-err").hidden = true;
   var port = $("port").value.trim();
-  call("/api/prefs", {
+  return call("/api/prefs", {
     autoUpdate: $("autoupdate").checked,
     hidden: !$("findable").checked,
+    keepRemoved: $("keepremoved").checked,
+    openAtLogin: $("openatlogin").checked,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -844,17 +923,25 @@ function savePrefs() {
   }).catch(function (e) {
     $("prefs-err").textContent = cap(e.message);
     $("prefs-err").hidden = false;
+    throw e;
   });
 }
-$("autoupdate").onchange = savePrefs;
-$("findable").onchange = savePrefs;
-$("port").onchange = savePrefs;
+function savePrefsQuiet() { savePrefs().catch(function () {}); }
+$("autoupdate").onchange = savePrefsQuiet;
+$("findable").onchange = savePrefsQuiet;
+$("keepremoved").onchange = savePrefsQuiet;
+$("openatlogin").onchange = function () {
+  savePrefs().catch(function () { $("openatlogin").checked = !$("openatlogin").checked; });
+};
+$("port").onchange = savePrefsQuiet;
 
 function renderSettings(s) {
   var p = s.settings.prefs || {};
   if (!prefsFilled) {
     $("autoupdate").checked = !!p.autoUpdate;
     $("findable").checked = !p.hidden;
+    $("keepremoved").checked = !!p.keepRemoved;
+    $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
     prefsFilled = true;
   }
@@ -1028,16 +1115,17 @@ function updateButtons(side) {
   var canSend = n > 0 && xfer.connected && xfer[other].loaded && xfer.local.path !== ":drives";
   q(side, "send").disabled = !canSend;
   q(side, "up").disabled = !st.up;
-  if (side === "remote") {
-    q("remote", "mkdir").disabled = !xfer.connected;
-    q("remote", "rename").disabled = n !== 1;
-    q("remote", "delete").disabled = n === 0;
-  }
+  var here = side === "remote" ? xfer.connected : st.loaded && st.path !== ":drives";
+  q(side, "mkdir").disabled = !here;
+  q(side, "rename").disabled = !here || n !== 1;
+  q(side, "delete").disabled = !here || n === 0;
 }
 
 function drawPane(side) {
   var st = xfer[side];
   var input = q(side, "path");
+  // Redrawing replaces the rows; keep keyboard focus on the same row.
+  var focusAt = Array.prototype.indexOf.call(pane(side).querySelectorAll(".pane-list input[type=checkbox]"), document.activeElement);
   if (document.activeElement !== input) {
     input.value = st.path === ":drives" ? "Drives" : st.path;
     input.scrollLeft = input.scrollWidth; // keep the folder's own name in view
@@ -1065,6 +1153,7 @@ function drawPane(side) {
     box.checked = !!st.sel[e.name];
     box.setAttribute("aria-label", "Select " + e.name);
     box.onclick = function (ev) { ev.stopPropagation(); toggle(side, i, ev.shiftKey, true); };
+    box.onkeydown = function (ev) { rowKey(side, i, e, ev); };
     ck.appendChild(box);
     var nm = el("td", "nm");
     nm.appendChild(ico(e.dir));
@@ -1094,6 +1183,27 @@ function drawPane(side) {
   table.appendChild(body);
   list.appendChild(table);
   updateButtons(side);
+  if (focusAt >= 0) {
+    var again = list.querySelectorAll("input[type=checkbox]");
+    if (again.length) again[Math.min(focusAt, again.length - 1)].focus();
+  }
+}
+
+// rowKey moves around a file list with the keyboard: up and down go to the
+// next row, Enter opens a folder, Delete deletes what is selected.
+function rowKey(side, i, e, ev) {
+  var boxes = pane(side).querySelectorAll(".pane-list input[type=checkbox]");
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    var next = boxes[i + (ev.key === "ArrowDown" ? 1 : -1)];
+    if (next) next.focus();
+  } else if (ev.key === "Enter" && e.dir) {
+    ev.preventDefault();
+    openFolder(side, e.name);
+  } else if ((ev.key === "Delete" || ev.key === "Backspace") && !q(side, "delete").disabled) {
+    ev.preventDefault();
+    q(side, "delete").onclick();
+  }
 }
 
 // toggle selects a row: a plain click picks just it, ctrl/cmd or the
@@ -1160,34 +1270,51 @@ function send(from) {
   };
 });
 
-q("remote", "mkdir").onclick = function () {
-  ask({title: "New folder", text: "Name of the new folder on the server.", value: "", ok: "Create"}).then(function (name) {
-    if (!name) return;
-    call("/api/remote/mkdir", {dir: xfer.remote.path, name: name})
-      .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (e) { xerr(e.message); });
-  });
-};
-q("remote", "rename").onclick = function () {
-  var e = selected("remote")[0];
-  if (!e) return;
-  ask({title: "Rename", text: "New name for " + e.name + ".", value: e.name, ok: "Rename"}).then(function (to) {
-    if (!to || to === e.name) return;
-    call("/api/remote/rename", {dir: xfer.remote.path, from: e.name, to: to})
-      .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (err) { xerr(err.message); });
-  });
-};
-q("remote", "delete").onclick = function () {
-  var items = selected("remote");
-  if (!items.length) return;
-  var dirs = items.filter(function (e) { return e.dir; }).length;
-  var what = items.length === 1 ? "“" + items[0].name + "”" : items.length + " items";
-  ask({title: "Delete " + what + " from the server?", text: (dirs ? "Folders are deleted with everything inside them. " : "") + "This cannot be undone.", ok: "Delete", danger: true})
-    .then(function (yes) {
-      if (!yes) return;
-      call("/api/remote/delete", {dir: xfer.remote.path, items: items.map(function (e) { return {name: e.name, dir: e.dir}; })})
-        .then(function () { loadPane("remote", xfer.remote.path); }).catch(function (err) { xerr(err.message); });
+// New folder, rename and delete work the same on both sides. On this
+// computer, delete moves things to the Recycle Bin or Trash.
+["local", "remote"].forEach(function (side) {
+  var where = side === "local" ? "on this computer" : "on the server";
+  var api = "/api/" + side + "/";
+  function reload() { loadPane(side, xfer[side].path); }
+  q(side, "mkdir").onclick = function () {
+    ask({title: "New folder", text: "Name of the new folder " + where + ".", value: "", ok: "Create"}).then(function (name) {
+      if (!name) return;
+      call(api + "mkdir", {dir: xfer[side].path, name: name}).then(reload).catch(function (e) { xerr(e.message); });
     });
-};
+  };
+  q(side, "rename").onclick = function () {
+    var e = selected(side)[0];
+    if (!e) return;
+    ask({title: "Rename", text: "New name for " + e.name + ".", value: e.name, ok: "Rename"}).then(function (to) {
+      if (!to || to === e.name) return;
+      call(api + "rename", {dir: xfer[side].path, from: e.name, to: to}).then(reload).catch(function (err) { xerr(err.message); });
+    });
+  };
+  q(side, "delete").onclick = function () {
+    var items = selected(side);
+    if (!items.length) return;
+    var dirs = items.filter(function (e) { return e.dir; }).length;
+    var what = items.length === 1 ? "“" + items[0].name + "”" : items.length + " items";
+    var inside = dirs ? "Folders are deleted with everything inside them. " : "";
+    var text = side === "local" ? inside + "You can get it back from the " + trashName() + "." : inside + "This cannot be undone.";
+    ask({title: "Delete " + what + " " + where + "?", text: text, ok: "Delete", danger: true}).then(function (yes) {
+      if (!yes) return;
+      var dir = xfer[side].path, list = items.map(function (e) { return {name: e.name, dir: e.dir}; });
+      call(api + "delete", {dir: dir, items: list}).then(function (r) {
+        var left = (r && r.noTrash) || [];
+        if (!left.length) { reload(); return; }
+        // The Recycle Bin or Trash could not take these, for example on a USB drive.
+        var names = left.slice(0, 5).join(", ") + (left.length > 5 ? " and " + (left.length - 5) + " more" : "");
+        return ask({title: "Delete for good?", text: names + " cannot go to the " + trashName() + ". Delete for good instead? This cannot be undone.", ok: "Delete for good", danger: true})
+          .then(function (sure) {
+            if (!sure) { reload(); return; }
+            return call(api + "delete", {dir: dir, forever: true, items: left.map(function (n) { return {name: n}; })}).then(reload);
+          });
+      }).catch(function (err) { xerr(err.message); });
+    });
+  };
+});
+function trashName() { return /Win/.test(navigator.platform) ? "Recycle Bin" : "Trash"; }
 
 $("q-cancel").onclick = function () { call("/api/transfer/cancel", {id: 0}).then(refresh); };
 $("q-clear").onclick = function () { call("/api/transfer/clear", {}).then(refresh); };
@@ -1325,6 +1452,8 @@ function render(s) {
     setAccess(st.dropOnly ? "drop" : st.uploads ? "upload" : "view");
     $("stopafter").value = String(st.stopAfter || 0);
     if (!$("stopafter").value) $("stopafter").value = "0";
+    $("limit").value = String(st.limit || 0);
+    if (!$("limit").value) $("limit").value = "0";
     $("internet").checked = !!st.internet;
     $("keeppin").checked = !!st.keepPin;
     if (!$("server").value) $("server").value = st.server || "";
