@@ -1,15 +1,8 @@
-## What's new in Ferry 0.4.0
+## What's new in Ferry 0.4.1
 
-This version is about being safe and steady.
+**Fix for Mac:** after "Restart to update", Ferry now waits for the old copy to close before opening the new one. Before, both were open for a moment, which could leave a second Ferry icon in the Dock.
 
-- **Updates are checked before they are installed.** Each release now comes with checksums, and Ferry throws away a download that does not match instead of installing it.
-- **Get back files that receive mode moved aside.** The Receive page lists files it replaced or removed, with a **Restore** button. They are cleared out after 30 days unless you choose to keep them.
-- **Rename, delete and make folders on your computer's side** of the Transfer files page. Deleting moves things to the Recycle Bin or Trash.
-- **Speed limit** for sharing, so it does not slow down the internet for others at home.
-- **Open Ferry when you sign in**, a new choice in Settings.
-- **Copy details for a problem report** in Settings > About. Ferry now keeps a small log to help with this.
-- **Fix:** uploading to some FTP over TLS and FTPS servers failed with "connection reset by peer". Ferry found this through new tests against a real FTPS server.
-- Easier to use with the keyboard and screen readers: arrow keys in the file lists, clearer field borders, and messages read out.
+If your Dock still shows two Ferry icons, fix it once: right-click each Ferry icon and choose **Options > Remove from Dock**. Then open Ferry from your Applications folder, right-click its icon and choose **Options > Keep in Dock**.
 
 ---
 
