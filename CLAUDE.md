@@ -23,12 +23,17 @@ CI (`.github/workflows/ci.yml`) runs the tests on Ubuntu, Windows and macOS on e
 - `platform.go`: the fallback, a Chrome/Edge `--app` window or the browser. Do NOT call `hideWindow` on the browser launch (that caused the blank white window on Windows).
 - `share.go` / `files.go` / `site.go` / `auth.go` / `network.go`: what visitors see. PIN login with lockouts, folder listing, uploads (never overwrite), zip download, reverse proxy for a website, LAN addresses, Cloudflare tunnel. A share can stop by itself (`config.stopAfter`, `share.expired`; the app's `stopWhenDue` clears `a.cur` and sets `a.stopped`). `fileShare.dropOnly` is the drop box: `serveDrop` only shows an upload page at `/` and 404s everything else, including `?zip` and `?manifest`, and the share is not announced to Receive.
 - `activity.go`: names visitors from their User-Agent (`deviceName`, `who`), the per-share `visitors` list, and `openLog`, which notes opens and downloads once per visitor and file every 2 minutes. Range requests past byte 0, `?thumb` (list thumbnails) and Ferry's own mirror (`User-Agent: Ferry/<version>`) are left out.
+- `logfile.go`: the problem log. `logf` also writes to `ferry.log` in `configDir()` (1 MB, one `.1` kept), with `scrub` hiding link tokens and the home folder. `/api/details` backs Settings > Copy details.
+- `limit.go`: the share speed limit, one token bucket per share wrapping the handler (`--limit`, `settings.Limit` in MB/s).
+- `removed.go`: the Replaced and removed list for receive mode (`.ferry-removed/<time>/`), Restore (as `name (restored).ext` when the path is taken or the other computer has it), and clearing folders older than 30 days unless `prefs.KeepRemoved`.
+- `localfiles.go` + `trash_*.go`: new folder, rename and delete in the Transfer page's local pane. Delete goes to the Recycle Bin (`SHFileOperationW`), the Mac Trash (`NSFileManager`, cgo) or the freedesktop trash; `noTrash` in the reply makes the window ask before deleting for good.
+- `login_*.go`: "Open Ferry when I sign in" (Run key on Windows, LaunchAgent on Mac, autostart entry on Linux), refreshed on each launch.
 - `text.go`: the texts visitors and the window send each other, in memory per share (last 20, 10,000 characters each). Visitors use `/__ferry/texts` (POST must be JSON, refused on download-only shares); the window uses `/api/text` and `/api/text/clear`. Files mode only.
 - `discover.go` (+ `broadcast_*.go`): UDP "who is sharing?" on port 47616. Asks every address on each local network (capped to a /22) plus broadcast, twice. Mac needs `NSLocalNetworkUsageDescription` in `packaging/Info.plist`.
 - `mirror.go`: receive mode, keeps a local folder the same as another Ferry's shared folder.
-- `update.go`: checks GitHub releases on open and every 6 hours, downloads in the background, swaps itself on "Restart to update". Mac: refuses up front when running from App Translocation or an unwritable folder; the old bundle is left as `Ferry.app.old` and cleaned next launch.
+- `update.go`: checks GitHub releases on open and every 6 hours, downloads in the background, checks it against the release's `SHA256SUMS` (made in the Release workflow; releases without one are still accepted), swaps itself on "Restart to update". Mac: refuses up front when running from App Translocation or an unwritable folder; the old bundle is left as `Ferry.app.old` and cleaned next launch.
 - Transfer files (FileZilla-style):
-  - `remote.go`: `remoteFS` interface with `ftpFS` (jlaffaye/ftp: plain, explicit TLS, implicit TLS) and `sftpFS` (pkg/sftp + x/crypto/ssh, password, keyboard-interactive, agent, default keys). Trust-on-first-use for SSH host keys and TLS certificates (`trustStore`, `trusted-servers.json`), `~/.ssh/known_hosts` honoured, changed keys refused. `safeName` guards every name coming from a server.
+  - `remote.go`: `remoteFS` interface with `ftpFS` (jlaffaye/ftp: plain, explicit TLS, implicit TLS; capped at TLS 1.2 because TLS 1.3 session tickets broke uploads) and `sftpFS` (pkg/sftp + x/crypto/ssh, password, keyboard-interactive, agent, default keys). Trust-on-first-use for SSH host keys and TLS certificates (`trustStore`, `trusted-servers.json`), `~/.ssh/known_hosts` honoured, changed keys refused. `safeName` guards every name coming from a server.
   - `transfer.go`: one-at-a-time queue on its own connection; folders expand into children when their turn comes; downloads write `.<name>.ferry-part` then rename; cancel via context.
   - `remote_api.go`: the HTTP handlers, browsing session (reconnects once if dropped), recent connections (`connections.json`, last 10, never passwords), local file listing (`:drives` on Windows).
 
@@ -47,12 +52,12 @@ Change `VERSION` (like `0.3.1`) and rewrite `RELEASE_NOTES.md` (the release text
 
 ## Current state (2026-12-03)
 
-- v0.1.6 (Transfer files), v0.2.0 (Calm Blue redesign) and v0.2.1 (native window) are published. v0.3 is being prepared on `claude/v0.3`.
+- v0.1.6 (Transfer files), v0.2.0 (Calm Blue redesign), v0.2.1 (native window), v0.3.0 and v0.3.1 are published.
 - The app icons in `packaging/icons` were recoloured from the green originals by script; there is no source artwork file.
-- Not yet tested against real servers: implicit FTPS (same code path as FTP over TLS, which is tested), and the Windows drives list in the local pane.
-- In v0.3 (not released yet): Visitors list and fuller activity, stop sharing by itself, sending text both ways, drop box mode (`--drop`, `--stop-after` in the terminal version), receive mode no longer overwriting your own files, and a "Tell me on GitHub" link in Settings > About that opens the issue templates in `.github/ISSUE_TEMPLATE`.
-- The new v0.3 features have only been checked in headless Chromium, not in the real WebView2 and WKWebView windows.
-- Ideas not done: saving passwords in the OS keychain, resuming interrupted transfers, editing local files (rename/delete) from the Transfer page.
+- FTP, FTP over TLS and implicit FTPS are tested against a real server in `ftp_test.go` (fclairamb/ftpserverlib v0.30.0, the last one on Go 1.24). The Windows drives list has a Windows-only test.
+- In v0.3: Visitors list and fuller activity, stop sharing by itself, sending text both ways, drop box mode (`--drop`, `--stop-after` in the terminal version), receive mode no longer overwriting your own files, and a "Tell me on GitHub" link in Settings > About that opens the issue templates in `.github/ISSUE_TEMPLATE`.
+- The v0.3 and v0.4 features have only been checked in headless Chromium, not in the real WebView2 and WKWebView windows. The Recycle Bin and Mac Trash code runs in CI tests; the Run key and LaunchAgent have not been tried on a real machine.
+- v0.4 "Safe and steady" is on `claude/project-thread-9nr9x9`: update checksums, problem log, restore replaced files, local rename/delete, speed limit, open at sign-in, keyboard pass. The roadmap for v0.5 to v0.7 is in the design doc linked from the project (keychain passwords, resume and parallel transfers, notifications, phone page, tray icon, right-click share, languages, two-way sync).
 
 ## Testing the window by hand
 

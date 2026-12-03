@@ -42,6 +42,10 @@ You can close the window and sharing carries on. Open Ferry again, or on a Mac c
 
 If you only need it for a while, pick a time under **Stop sharing by itself** (15 minutes, an hour, 4 hours or a day) before you start. The window counts down, and sharing stops at that time even if you've forgotten about it.
 
+If sharing slows down the internet for others at home, pick a **Speed limit** (1, 5, 10 or 25 MB a second). It counts everyone together, uploads included.
+
+To have Ferry ready whenever you use the computer, tick **Open Ferry when I sign in to this computer** in **Settings**.
+
 ### Sharing a folder
 
 Under **Visitors can**, choose what people get:
@@ -66,7 +70,7 @@ Tick **Also allow access from outside this Wi-Fi** and you get a second link tha
 
 ### Keeping a folder up to date from another computer
 
-On the **Receive** page, Ferry looks for other computers on your Wi-Fi that are sharing a folder. Click one, choose a folder on this computer and type the PIN from the other one, then click **Start receiving**. Ferry copies the folder and keeps checking for changes. Files removed on the other computer are moved to a `.ferry-removed` folder here rather than deleted, and files you add yourself are left alone. On the sharing computer, tick **Keep the same PIN when sharing starts again** so this keeps working after a restart.
+On the **Receive** page, Ferry looks for other computers on your Wi-Fi that are sharing a folder. Click one, choose a folder on this computer and type the PIN from the other one, then click **Start receiving**. Ferry copies the folder and keeps checking for changes. Files removed on the other computer are moved to a `.ferry-removed` folder here rather than deleted, and files you add yourself are left alone. The Receive page lists everything moved aside under **Replaced and removed**, with a **Restore** button. If the other computer still has a file with the same name, yours comes back as `name (restored).ext`. Moved-aside files are cleared out after 30 days unless you tick **Keep replaced and removed files forever** in **Settings**. On the sharing computer, tick **Keep the same PIN when sharing starts again** so this keeps working after a restart.
 
 ### Transferring files with a server (FTP and SFTP)
 
@@ -75,14 +79,15 @@ Click **Transfer files** at the top of the window, then **Connect to a server**,
 - Pick the kind of server: **SFTP**, **FTP over TLS**, **FTPS** (implicit) or plain **FTP**. Your host's control panel usually says which one to use. For SFTP you can leave the password empty to log in with your SSH key.
 - Select files and click **Upload to server** or **Download here**, or drag them from one side to the other. Whole folders work too.
 - Transfers run one after another in the strip along the bottom, with progress, and you can cancel any of them. You can keep browsing while they run.
-- On the server side you can also make folders, rename and delete.
+- On both sides you can make folders, rename and delete. Deleting on your computer's side moves things to the Recycle Bin or Trash, so you can get them back. If that is not possible (on some USB drives), Ferry asks before deleting for good.
+- In the file lists, the up and down arrow keys move between rows, Space selects, Enter opens a folder and Delete deletes.
 - Your last 10 connections are listed under **Recent connections** when you connect, along with the folder you had open. Click one to fill in the details, then type the password. Passwords are never saved.
 
 The first time you connect to a server, Ferry shows its fingerprint and asks if you trust it, the same way FileZilla does. If that fingerprint ever changes, Ferry refuses to connect and tells you, because it can mean someone is pretending to be the server. If the server really was reinstalled, remove it under **Settings > Trusted servers** and connect again. Servers already in your `~/.ssh/known_hosts` are trusted automatically.
 
 ### Updates
 
-Each time Ferry opens, it checks GitHub for a newer release. If there is one, it downloads it in the background and a banner across the top of the window says it's ready. Click **Restart to update** when it suits you. Ferry restarts on the new version, and your settings are kept. Sharing stops during the restart, so you'll need to start it again. If the check can't reach GitHub, Ferry just tries again next time.
+Each time Ferry opens, it checks GitHub for a newer release. If there is one, it downloads it in the background and a banner across the top of the window says it's ready. Click **Restart to update** when it suits you. Ferry restarts on the new version, and your settings are kept. Sharing stops during the restart, so you'll need to start it again. If the check can't reach GitHub, Ferry just tries again next time. Before installing, Ferry checks the download against the checksum published with the release, and throws it away if it doesn't match.
 
 ## Keeping it safe
 
@@ -93,6 +98,7 @@ Each time Ferry opens, it checks GitHub for a newer release. If there is one, it
 - The window shows every device that has opened the share. If you see one you don't recognise, stop sharing and start again to get a new PIN (untick **Keep the same PIN** first if it's on).
 - The Ferry window only opens on your own computer. Other devices can't control it.
 - On the same Wi-Fi the connection isn't encrypted, so someone else on that network could in theory see what's being sent. Stick to networks you trust. The anywhere link is encrypted (HTTPS).
+- Updates are checked against the checksums published with each release before they are installed.
 - On the Transfer files page, SFTP, FTP over TLS and FTPS are encrypted. Plain FTP sends everything, including your password, as readable text, so only use it on your own network.
 
 ## Where it keeps things
@@ -103,6 +109,8 @@ Ferry remembers your last choices (folder, port, checkboxes), your recent server
 - Mac: `~/Library/Application Support/ferry`
 
 The downloaded `cloudflared` goes in your cache folder under `ferry`. Delete either folder to reset it.
+
+The same settings folder holds `ferry.log`, a short log of what Ferry did (it stays under about 1 MB). If you report a problem, **Settings > Copy details** copies the useful part for you, with login codes and your user folder name left out.
 
 ## Terminal version
 
@@ -119,6 +127,7 @@ ferry site 3000              share a website running on port 3000
   --read-only       people can download but not upload
   --drop            people can upload but cannot see what is in the folder
   --stop-after 1h   stop sharing by itself after this long (like 30m or 2h)
+  --limit 5MB       keep the whole share under this speed per second (like 500KB or 5MB)
 ```
 
 Texts that visitors send are printed in the terminal.
