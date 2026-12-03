@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -162,5 +163,34 @@ func TestDropBoxAndTextsFromTheWindow(t *testing.T) {
 	}
 	if code, _ := panelCall(t, h, "POST", "/api/text/clear", "{}"); code != 200 || len(a.cur.texts.all()) != 0 {
 		t.Error("clear did not remove the texts")
+	}
+}
+
+func TestProblemLog(t *testing.T) {
+	dir := t.TempDir()
+	startProblemLog(dir)
+	defer stopProblemLog()
+	writeLog("12:00:00  Opened http://192.168.1.5:3000/?k=abc123&x=1")
+	writeLog("12:00:01  second line")
+	lines := tailLog(10)
+	if len(lines) != 2 {
+		t.Fatalf("got %d lines, want 2: %q", len(lines), lines)
+	}
+	if strings.Contains(lines[0], "abc123") || !strings.Contains(lines[0], "k=[hidden]") {
+		t.Errorf("token not hidden: %q", lines[0])
+	}
+	if got := tailLog(1); len(got) != 1 || !strings.HasSuffix(got[0], "second line") {
+		t.Errorf("tailLog(1) = %q", got)
+	}
+}
+
+func TestScrubHome(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil || len(home) < 2 {
+		t.Skip("no home folder")
+	}
+	got := scrub("Started sharing " + filepath.Join(home, "Pictures"))
+	if strings.Contains(got, home) {
+		t.Errorf("home folder not hidden: %q", got)
 	}
 }

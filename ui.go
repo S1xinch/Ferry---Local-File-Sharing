@@ -26,13 +26,14 @@ var pages = template.Must(template.New("").Parse(`
 <style>
 /* Calm Blue: neutral until something needs attention. The accent is blue so a
    button never reads as a status; red (out) and amber (low) are only for
-   problems, always with a word and a shape. Every text colour passes WCAG AA. */
+   problems, always with a word and a shape. Every text colour passes WCAG AA,
+   and --field (input borders) has 3:1 against the background. */
 :root{--bg:#f6f6f4;--panel:#fff;--line:#e2e1dc;--text:#1d1d1b;--dim:#5f5e59;--accent:#1f5fbf;--accent-text:#fff;
 --out:#b42318;--out-bg:#fdecea;--out-fill:#c4320a;--out-ink:#fff;--low:#8a4a00;--low-bg:#fff4e0;--low-fill:#f5b347;--low-ink:#2b1a00;
---ok:#2e8540;--track:#ecebe6;--hover:#f0efea;--sel:#e7eefa;--input:#fff;
+--ok:#2e8540;--field:#85847e;--track:#ecebe6;--hover:#f0efea;--sel:#e7eefa;--input:#fff;
 --mono:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#161716;--panel:#1f201e;--line:#34352f;--text:#ecebe6;--dim:#a3a29b;--accent:#7aa7ff;--accent-text:#0b1730;
---out:#ff8f80;--out-bg:#3a1c19;--low:#f3b453;--low-bg:#382910;--low-fill:#f3b453;--ok:#4caf68;--track:#2c2d29;--hover:#272824;--sel:#1e2a3e;--input:#191a18;color-scheme:dark}}
+--out:#ff8f80;--out-bg:#3a1c19;--low:#f3b453;--low-bg:#382910;--low-fill:#f3b453;--ok:#4caf68;--field:#75766f;--track:#2c2d29;--hover:#272824;--sel:#1e2a3e;--input:#191a18;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif}
 main{max-width:860px;margin:0 auto;padding:24px 16px 48px}
@@ -44,7 +45,7 @@ button.primary,.btn.primary{background:var(--accent);border-color:var(--accent);
 button.danger{color:var(--out)}
 button.small,.btn.small{padding:2px 9px;font-size:13px}
 button:disabled{opacity:.45;cursor:default;border-color:var(--line)}
-input,select,textarea{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--line);border-radius:4px;padding:6px 9px}
+input,select,textarea{font:inherit;color:var(--text);background:var(--input);border:1px solid var(--field);border-radius:4px;padding:6px 9px}
 textarea{resize:vertical}
 :focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 progress,input[type=checkbox]{accent-color:var(--accent)}
