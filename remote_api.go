@@ -20,7 +20,8 @@ import (
 
 const maxRecent = 10
 
-// savedConn is a recent connection. Passwords are never saved.
+// savedConn is a recent connection. Its password is never in Ferry's own
+// files; Saved means it is in the computer's password store (passwords.go).
 type savedConn struct {
 	Protocol string    `json:"protocol"`
 	Host     string    `json:"host"`
@@ -28,6 +29,7 @@ type savedConn struct {
 	User     string    `json:"user"`
 	Path     string    `json:"path"` // the folder that was open last time
 	Used     time.Time `json:"used"`
+	Saved    bool      `json:"saved,omitempty"`
 }
 
 func (s savedConn) config() remoteConfig {
@@ -64,7 +66,18 @@ func (a *app) remote() *remoteHub {
 		if a.dialRemote != nil {
 			h.dial = a.dialRemote
 		}
-		h.queue = &transferQueue{trust: h.trust, dial: h.dial, onDone: func(t *transfer) {
+		h.queue = &transferQueue{trust: h.trust, dial: h.dial,
+			file: filepath.Join(a.dir, "transfers.json"),
+			parallel: func() int {
+				a.mu.Lock()
+				defer a.mu.Unlock()
+				if n := a.settings.Prefs.Transfers; n > 0 {
+					return n
+				}
+				return defaultParallel
+			}}
+		h.queue.load()
+		h.queue.onDone = func(t *transfer) {
 			if t.state == "failed" {
 				verb := "Download"
 				if t.up {
@@ -72,7 +85,12 @@ func (a *app) remote() *remoteHub {
 				}
 				logf("%s of %s failed: %s", verb, t.name, t.err)
 			}
-		}}
+		}
+		h.queue.onIdle = func(ok, failed int, took time.Duration) {
+			if took >= longBatch && ok+failed > 0 {
+				a.notes.note(noteTransfers, "", 1, transfersNote(ok, failed))
+			}
+		}
 		if b, err := os.ReadFile(h.recentFile); err == nil {
 			json.Unmarshal(b, &h.recents)
 		}
@@ -112,9 +130,9 @@ func (h *remoteHub) state() remoteState {
 }
 
 // rememberLocked moves a connection to the top of the recent list. h.mu is held.
-func (h *remoteHub) rememberLocked(c remoteConfig, dir string) {
+func (h *remoteHub) rememberLocked(c remoteConfig, dir string, saved bool) {
 	key := c.key()
-	entry := savedConn{Protocol: c.Protocol, Host: c.Host, Port: c.Port, User: c.User, Path: dir, Used: time.Now()}
+	entry := savedConn{Protocol: c.Protocol, Host: c.Host, Port: c.Port, User: c.User, Path: dir, Used: time.Now(), Saved: saved}
 	out := []savedConn{entry}
 	for _, r := range h.recents {
 		if r.config().key() != key {
@@ -126,6 +144,21 @@ func (h *remoteHub) rememberLocked(c remoteConfig, dir string) {
 	}
 	h.recents = out
 	writeJSON(h.recentFile, h.recents)
+}
+
+func (h *remoteHub) hasSaved(key string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.savedLocked(key)
+}
+
+func (h *remoteHub) savedLocked(key string) bool {
+	for _, r := range h.recents {
+		if r.config().key() == key {
+			return r.Saved
+		}
+	}
+	return false
 }
 
 func (h *remoteHub) savedPath(key string) string {
@@ -179,18 +212,30 @@ type connectReply struct {
 	Kind        string `json:"kind,omitempty"`
 	Host        string `json:"host,omitempty"`
 	Fingerprint string `json:"fingerprint,omitempty"`
+	Warning     string `json:"warning,omitempty"` // connected, but something else did not work
 }
 
 func (a *app) remoteConnect(r *http.Request) (any, error) {
-	var in remoteConfig
+	var in struct {
+		remoteConfig
+		Remember bool `json:"remember"` // keep the typed password in the computer's password store
+	}
 	if err := decode(r, &in); err != nil {
 		return nil, err
 	}
-	c, err := in.clean()
+	c, err := in.remoteConfig.clean()
 	if err != nil {
 		return nil, err
 	}
 	h := a.remote()
+	key := c.key()
+	typed := c.Password != ""
+	usedSaved := false
+	if !typed && h.hasSaved(key) {
+		if pw := savedPassword(key); pw != "" {
+			c.Password, usedSaved = pw, true
+		}
+	}
 	fs, err := h.dial(c, h.trust)
 	if err != nil {
 		var te *trustError
@@ -198,7 +243,31 @@ func (a *app) remoteConnect(r *http.Request) (any, error) {
 			return connectReply{NeedsTrust: true, Kind: te.Kind, Host: te.Host, Fingerprint: te.Fingerprint}, nil
 		}
 		logf("Could not connect to %s: %v", c.label(), err)
+		if usedSaved && strings.Contains(err.Error(), "password") {
+			// The password changed on the server: stop using the old one.
+			forgetPassword(key)
+			h.mu.Lock()
+			for i := range h.recents {
+				if h.recents[i].config().key() == key {
+					h.recents[i].Saved = false
+				}
+			}
+			writeJSON(h.recentFile, h.recents)
+			h.mu.Unlock()
+			return nil, errors.New("the saved password did not work, so Ferry forgot it. Type the password again")
+		}
 		return nil, err
+	}
+	saved, warning := usedSaved, ""
+	switch {
+	case typed && in.Remember:
+		if err := savePassword(key, c.Password); err != nil {
+			warning = err.Error()
+		} else {
+			saved = true
+		}
+	case typed && !in.Remember && h.hasSaved(key):
+		forgetPassword(key) // they unticked Remember password
 	}
 	home, err := fs.Home()
 	if err != nil || home == "" {
@@ -214,14 +283,14 @@ func (a *app) remoteConnect(r *http.Request) (any, error) {
 	old := h.fs
 	c.Trust = ""
 	h.cfg, h.fs, h.cwd = &c, fs, start
-	h.rememberLocked(c, start)
+	h.rememberLocked(c, start, saved)
 	h.mu.Unlock()
 	if old != nil {
 		go old.Close()
 	}
 	h.queue.setServer(&c)
 	logf("Connected to %s", c.label())
-	return connectReply{Path: start}, nil
+	return connectReply{Path: start, Warning: warning}, nil
 }
 
 func (a *app) remoteDisconnect(r *http.Request) (any, error) {
@@ -289,7 +358,7 @@ func (a *app) remoteList(r *http.Request) (any, error) {
 	h.mu.Lock()
 	if h.cfg != nil && h.cwd != p {
 		h.cwd = p
-		h.rememberLocked(*h.cfg, p)
+		h.rememberLocked(*h.cfg, p, h.savedLocked(h.cfg.key()))
 	}
 	h.mu.Unlock()
 	up := path.Dir(p)
@@ -471,6 +540,19 @@ func (a *app) transferCancel(r *http.Request) (any, error) {
 	return map[string]bool{"ok": true}, nil
 }
 
+func (a *app) transferResume(r *http.Request) (any, error) {
+	var in struct {
+		ID int `json:"id"` // 0 for all
+	}
+	if err := decode(r, &in); err != nil {
+		return nil, err
+	}
+	if err := a.remote().queue.resumeJob(in.ID); err != nil {
+		return nil, err
+	}
+	return map[string]bool{"ok": true}, nil
+}
+
 func (a *app) transferClear(r *http.Request) (any, error) {
 	a.remote().queue.clearFinished()
 	return map[string]bool{"ok": true}, nil
@@ -494,6 +576,7 @@ func (a *app) remoteForget(r *http.Request) (any, error) {
 	h.recents = out
 	writeJSON(h.recentFile, h.recents)
 	h.mu.Unlock()
+	forgetPassword(in.Key)
 	return map[string]bool{"ok": true}, nil
 }
 

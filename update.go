@@ -217,6 +217,7 @@ func (a *app) checkForUpdate() {
 		Status: "Ferry " + rel.Tag + " is downloaded. Restart Ferry to switch to it."}
 	a.mu.Unlock()
 	logf("Ferry %s is downloaded and ready to install", rel.Tag)
+	a.notes.note(noteUpdate, "", 1, "Ferry "+rel.Tag+" is downloaded. Open Ferry and choose Restart to update.")
 }
 
 // sumsFile is published with each release: one "<sha256>  <file name>" line
@@ -606,14 +607,21 @@ func cleanupUpdateLeftovers() {
 
 // startProgram opens a new copy of Ferry after this one has closed.
 func startProgram(target string) {
-	var cmd *exec.Cmd
+	cmd := exec.Command(target)
 	if runtime.GOOS == "darwin" {
-		cmd = exec.Command("open", "-n", target)
-	} else {
-		cmd = exec.Command(target)
+		cmd = macRelaunch(target, os.Getpid())
 	}
 	hideWindow(cmd)
 	cmd.Start()
+}
+
+// macRelaunch opens the app once this copy (pid) has exited, waiting up to
+// 10 seconds. Opening it while the old copy still runs (the old way, with
+// open -n) gave the Dock two Ferrys at once, and the new one could end up
+// as a separate icon from the one kept in the Dock.
+func macRelaunch(bundle string, pid int) *exec.Cmd {
+	const script = `i=0; while kill -0 "$1" 2>/dev/null && [ $i -lt 50 ]; do sleep 0.2; i=$((i+1)); done; exec open "$2"`
+	return exec.Command("/bin/sh", "-c", script, "sh", strconv.Itoa(pid), bundle)
 }
 
 func (a *app) updateNow(r *http.Request) (any, error) {

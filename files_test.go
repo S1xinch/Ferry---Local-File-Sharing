@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/json"
 	"mime/multipart"
 	"net/http/httptest"
 	"net/url"
@@ -114,5 +115,47 @@ func TestDoneNotice(t *testing.T) {
 		if got := doneNotice(r); got != want {
 			t.Errorf("done=%q: got %q, want %q", q, got, want)
 		}
+	}
+}
+
+func TestPhotoFoldersStartAsAGrid(t *testing.T) {
+	dir := t.TempDir()
+	for _, n := range []string{"a.jpg", "b.jpg", "c.png", "d.webp", "notes.txt"} {
+		os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o600)
+	}
+	fsh, err := newFileShare(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { fsh.root.Close() })
+	rec := httptest.NewRecorder()
+	fsh.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	body := rec.Body.String()
+	for _, want := range []string{`data-view="grid"`, `rel="manifest" href="/__ferry/manifest.json"`, `rel="apple-touch-icon"`, `Send files</span>`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("listing is missing %q", want)
+		}
+	}
+	os.WriteFile(filepath.Join(dir, "more.txt"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(dir, "most.txt"), []byte("x"), 0o600)
+	os.WriteFile(filepath.Join(dir, "extra.txt"), []byte("x"), 0o600)
+	rec = httptest.NewRecorder()
+	fsh.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	if !strings.Contains(rec.Body.String(), `data-view="list"`) {
+		t.Error("a folder of mostly other files should start as a list")
+	}
+}
+
+func TestHomeScreenIcon(t *testing.T) {
+	rec := httptest.NewRecorder()
+	serveTouchIcon(rec, httptest.NewRequest("GET", "/__ferry/icon.png", nil))
+	if !bytes.HasPrefix(rec.Body.Bytes(), []byte("\x89PNG")) {
+		t.Fatal("icon is not a PNG")
+	}
+	rec = httptest.NewRecorder()
+	serveManifest(rec, httptest.NewRequest("GET", "/__ferry/manifest.json", nil))
+	var m map[string]any
+	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil || m["name"] != "Ferry" {
+		t.Fatalf("manifest: %v %s", err, rec.Body.String())
 	}
 }
