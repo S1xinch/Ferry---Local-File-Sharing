@@ -65,6 +65,11 @@ type transferQueue struct {
 	onDone   func(t *transfer) // called after each finished item, for the Activity list
 	parallel func() int        // how many at once, from Settings; nil means defaultParallel
 	file     string            // where unfinished transfers are kept between runs; "" for nowhere
+
+	// A batch is everything from the queue starting until it is empty again.
+	batchStart        time.Time
+	batchOK, batchBad int
+	onIdle            func(ok, failed int, took time.Duration) // when a batch ends
 }
 
 const (
@@ -152,6 +157,9 @@ func (q *transferQueue) startLocked() {
 		if t.state == "queued" {
 			queued++
 		}
+	}
+	if queued > 0 && (q.batchStart.IsZero() || q.workers == 0) {
+		q.batchStart, q.batchOK, q.batchBad = time.Now(), 0, 0
 	}
 	for q.workers < q.allowedLocked() && q.workers < queued {
 		q.workers++
@@ -255,6 +263,10 @@ func (q *transferQueue) clearFinished() {
 func (q *transferQueue) busy() bool {
 	q.mu.Lock()
 	defer q.mu.Unlock()
+	return q.activeLocked()
+}
+
+func (q *transferQueue) activeLocked() bool {
 	for _, t := range q.jobs {
 		if t.state == "queued" || t.state == "running" {
 			return true
@@ -367,12 +379,28 @@ func (q *transferQueue) work() {
 			q.jobs = append(q.jobs[:pos], rest...)
 			q.startLocked()
 		}
+		if !t.dir && t.state == "done" {
+			q.batchOK++
+		} else if t.state == "failed" {
+			q.batchBad++
+		}
 		q.trim()
 		q.saveLocked()
 		cb := q.onDone
+		var idle func()
+		if !q.batchStart.IsZero() && !q.activeLocked() {
+			ok, bad, took, f := q.batchOK, q.batchBad, time.Since(q.batchStart), q.onIdle
+			q.batchStart = time.Time{}
+			if f != nil {
+				idle = func() { f(ok, bad, took) }
+			}
+		}
 		q.mu.Unlock()
 		if cb != nil && !t.dir {
 			cb(t)
+		}
+		if idle != nil {
+			idle()
 		}
 	}
 }

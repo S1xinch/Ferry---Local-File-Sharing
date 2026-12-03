@@ -54,6 +54,7 @@ func startShare(cfg config) (*share, error) {
 			return nil, err
 		}
 		fs.dropOnly = cfg.dropOnly
+		fs.notify = cfg.notify
 		app, s.what, s.closer = fs, abs, func() { fs.root.Close() }
 	case "site":
 		if cfg.target < 1 || cfg.target > 65535 {

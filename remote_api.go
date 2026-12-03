@@ -86,6 +86,11 @@ func (a *app) remote() *remoteHub {
 				logf("%s of %s failed: %s", verb, t.name, t.err)
 			}
 		}
+		h.queue.onIdle = func(ok, failed int, took time.Duration) {
+			if took >= longBatch && ok+failed > 0 {
+				a.notes.note(noteTransfers, "", 1, transfersNote(ok, failed))
+			}
+		}
 		if b, err := os.ReadFile(h.recentFile); err == nil {
 			json.Unmarshal(b, &h.recents)
 		}
