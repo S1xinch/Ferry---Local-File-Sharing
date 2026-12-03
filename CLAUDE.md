@@ -51,12 +51,13 @@ git tag -a v0.2.1 -m "Ferry 0.2.1" && git push origin v0.2.1
 
 Creating the release in the GitHub web UI with a new tag also triggers it.
 
-## Current state (2026-11-18)
+## Current state (2026-12-03)
 
-- v0.1.6 (Transfer files) and v0.2.0 (Calm Blue redesign: Share, Receive and Transfer pages, dialogs, blue icon) are published.
+- v0.1.6 (Transfer files), v0.2.0 (Calm Blue redesign) and v0.2.1 (native window) are published. v0.3 is being prepared on `claude/v0.3`.
 - The app icons in `packaging/icons` were recoloured from the green originals by script; there is no source artwork file.
 - Not yet tested against real servers: implicit FTPS (same code path as FTP over TLS, which is tested), and the Windows drives list in the local pane.
-- Added after v0.2.0 (not released yet): Visitors list and fuller activity, stop sharing by itself, sending text both ways, drop box mode (`--drop`, `--stop-after` in the terminal version).
+- In v0.3 (not released yet): Visitors list and fuller activity, stop sharing by itself, sending text both ways, drop box mode (`--drop`, `--stop-after` in the terminal version), receive mode no longer overwriting your own files, and a "Tell me on GitHub" link in Settings > About that opens the issue templates in `.github/ISSUE_TEMPLATE`.
+- The new v0.3 features have only been checked in headless Chromium, not in the real WebView2 and WKWebView windows.
 - Ideas not done: saving passwords in the OS keychain, resuming interrupted transfers, editing local files (rename/delete) from the Transfer page.
 
 ## Testing the window by hand
