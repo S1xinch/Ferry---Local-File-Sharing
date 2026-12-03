@@ -71,6 +71,13 @@ func newMirror(server, pin, dest string) *mirror {
 
 func (m *mirror) url(p string) string { return "http://" + m.server + p }
 
+// do sends a request saying it comes from Ferry, so the other computer's
+// activity list names it and leaves out each file it copies.
+func (m *mirror) do(req *http.Request) (*http.Response, error) {
+	req.Header.Set("User-Agent", "Ferry/"+version)
+	return m.client.Do(req)
+}
+
 // login opens a session on the other computer with the PIN.
 func (m *mirror) login(ctx context.Context) error {
 	jar, err := cookiejar.New(nil)
@@ -90,7 +97,7 @@ func (m *mirror) login(ctx context.Context) error {
 		return err
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	resp, err := m.client.Do(req)
+	resp, err := m.do(req)
 	if err != nil {
 		return fmt.Errorf("cannot reach %s, check that Ferry is running there and Tailscale is connected", m.server)
 	}
@@ -109,7 +116,7 @@ func (m *mirror) manifest(ctx context.Context) ([]manifestEntry, error) {
 	if err != nil {
 		return nil, err
 	}
-	resp, err := m.client.Do(req)
+	resp, err := m.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -136,7 +143,7 @@ func (m *mirror) download(ctx context.Context, e manifestEntry, local string) er
 	if err != nil {
 		return err
 	}
-	resp, err := m.client.Do(req)
+	resp, err := m.do(req)
 	if err != nil {
 		return err
 	}
@@ -199,6 +206,14 @@ func saveMirrorState(dest string, set map[string]bool) error {
 	return os.Rename(tmp, filepath.Join(dest, mirrorStateFile))
 }
 
+// mirrorOwnFile reports whether a path is one of the files a mirror or a
+// download keeps for itself. They show up when the other computer shares a
+// folder that is itself a mirror, and copying them would loop forever.
+func mirrorOwnFile(p string) bool {
+	return p == mirrorStateFile || p == mirrorStateFile+".tmp" ||
+		strings.HasPrefix(p, mirrorTrashDir+"/") || strings.HasSuffix(p, ".ferry-part")
+}
+
 // moveToTrash moves a removed file into a dated folder under the trash.
 func (m *mirror) moveToTrash(p, stamp string) error {
 	src := filepath.Join(m.dest, filepath.FromSlash(p))
@@ -221,15 +236,22 @@ func (m *mirror) apply(ctx context.Context, list []manifestEntry) error {
 	changed, removed := 0, 0
 
 	for _, e := range list {
-		if e.Path == "" || !filepath.IsLocal(filepath.FromSlash(e.Path)) {
-			continue // never write outside the folder
+		if e.Path == "" || !filepath.IsLocal(filepath.FromSlash(e.Path)) || mirrorOwnFile(e.Path) {
+			continue // never write outside the folder, or over this mirror's own files
 		}
 		seen[e.Path] = true
 		local := filepath.Join(m.dest, filepath.FromSlash(e.Path))
-		if info, err := os.Stat(local); err == nil && info.Mode().IsRegular() &&
-			info.Size() == e.Size && info.ModTime().Unix() == e.Mtime {
+		info, err := os.Lstat(local)
+		if err == nil && info.Mode().IsRegular() && info.Size() == e.Size && info.ModTime().Unix() == e.Mtime {
 			state[e.Path] = true
 			continue
+		}
+		// A different file here that this mirror did not download is the
+		// person's own: move it to the trash rather than overwrite it.
+		if err == nil && !state[e.Path] {
+			if err := m.moveToTrash(e.Path, stamp); err != nil {
+				return err
+			}
 		}
 		if err := m.download(ctx, e, local); err != nil {
 			m.setCounts(len(list), changed, removed)

@@ -70,9 +70,14 @@ func (q *transferQueue) views() []transferView {
 }
 
 // setServer points the queue at a server, or at nothing. Anything waiting
-// for the old server is cancelled.
+// for a different server is cancelled.
 func (q *transferQueue) setServer(c *remoteConfig) {
 	q.mu.Lock()
+	if c != nil && q.cfg != nil && c.key() == q.cfg.key() {
+		q.cfg = c // the same server again: keep going
+		q.mu.Unlock()
+		return
+	}
 	for _, t := range q.jobs {
 		if t.state == "queued" {
 			t.state = "cancelled"
@@ -297,9 +302,6 @@ func upload(ctx context.Context, fs remoteFS, t *transfer) ([]*transfer, error) 
 		return nil, err
 	}
 	defer f.Close()
-	if fi, err := f.Stat(); err == nil {
-		t.size = fi.Size()
-	}
 	return nil, fs.Create(t.remote, &progressReader{ctx: ctx, r: f, n: &t.done})
 }
 

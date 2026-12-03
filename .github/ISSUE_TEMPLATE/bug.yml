@@ -1,0 +1,30 @@
+name: Something is not working
+description: Ferry did something wrong, crashed, or would not start.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Ferry version
+      description: Shown in Settings, or in the name of the file you downloaded.
+      placeholder: v0.3.0
+  - type: dropdown
+    id: computer
+    attributes:
+      label: Computer running Ferry
+      options: [Windows, Mac, Linux, Terminal version]
+    validations:
+      required: true
+  - type: input
+    id: other
+    attributes:
+      label: Other device, if any
+      description: The phone, tablet or computer you were connecting from, and its browser.
+      placeholder: iPhone with Safari
