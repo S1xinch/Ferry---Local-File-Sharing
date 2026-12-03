@@ -156,7 +156,9 @@ go test ./...                run the tests
 scripts/build.sh             build everything into dist/
 ```
 
-The Mac app only comes out universal and signed when `scripts/build.sh mac` runs on a Mac. Pushing a tag like `v0.2.0` makes GitHub build everything and publish a release.
+The Mac app only comes out universal and signed when `scripts/build.sh mac` runs on a Mac.
+
+To release a new version I change the number in `VERSION` and rewrite `RELEASE_NOTES.md`. Once that's merged into main, GitHub tags it, builds Windows, Mac and Linux, and publishes the release. Pushing a tag like `v0.7.0` by hand still works too.
 
 ## License
 

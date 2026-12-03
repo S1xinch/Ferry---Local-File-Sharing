@@ -5,3 +5,4 @@ dist/
 *.syso
 graphify-out/
 .DS_Store
+/Ferry---Local-File-Sharing
