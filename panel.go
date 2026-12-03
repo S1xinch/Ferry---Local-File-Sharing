@@ -144,7 +144,7 @@ table.q td{padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowr
 table.q .dirn{width:100px;font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 table.q .mt{width:150px}
 table.q .st{width:140px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
-table.q .act{width:84px;text-align:right}
+table.q .act{width:100px;text-align:right;text-overflow:clip}
 table.q tr.has-err td{border-bottom:0}
 table.q tr.err td{padding-top:0;color:var(--out);font-size:12px;white-space:normal}
 .meter{height:4px;background:var(--track);border-radius:2px;overflow:hidden}
