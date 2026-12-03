@@ -88,7 +88,7 @@ func (a *app) remote() *remoteHub {
 		}
 		h.queue.onIdle = func(ok, failed int, took time.Duration) {
 			if took >= longBatch && ok+failed > 0 {
-				a.notes.note(noteTransfers, "", 1, transfersNote(ok, failed))
+				a.notes.note(noteTransfers, "", 1, transfersNote(a.lang(), ok, failed))
 			}
 		}
 		if b, err := os.ReadFile(h.recentFile); err == nil {

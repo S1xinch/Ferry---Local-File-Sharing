@@ -57,6 +57,8 @@ type prefs struct {
 	// Quiet lists the kinds of desktop notification switched off, like
 	// "uploads" (see notify.go). All are on by default.
 	Quiet map[string]bool `json:"quiet,omitempty"`
+	// Language for the window: a code from lang/, or "" for the computer's.
+	Language string `json:"language,omitempty"`
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -82,6 +84,7 @@ type app struct {
 	mir      *mirror // set while receiving from another computer
 	staged   *stagedUpdate
 	relaunch string        // set when an update is installed; started after this copy closes
+	sysLang  string        // the computer's languages, as the window's browser reports them
 	notes    *notifier     // desktop notifications; nil in tests
 	show     chan struct{} // asks the native window to open again, nil without one
 
@@ -131,7 +134,7 @@ func runApp() (string, error) {
 		settings: settings{Mode: "files", Target: 3000, Uploads: true, Prefs: prefs{AutoUpdate: true}},
 	}
 	a.loadSettings()
-	a.notes = &notifier{show: systemNotify, quiet: a.quietNote}
+	a.notes = &notifier{show: systemNotify, quiet: a.quietNote, lang: a.lang}
 	noteClicked = a.showWindow
 	defer closeNotifications()
 	startProblemLog(dir)
@@ -345,10 +348,14 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	}
 	if !a.hasCookie(r) {
 		w.WriteHeader(http.StatusForbidden)
-		render(w, "panel-locked", nil)
+		render(w, r, "panel-locked", nil)
 		return
 	}
-	render(w, "panel", struct{ Version string }{version})
+	lang := a.windowLang(r)
+	renderIn(w, lang, "panel", struct {
+		Version   string
+		Languages []map[string]string
+	}{version, languagesView()})
 }
 
 type apiFunc func(r *http.Request) (any, error)
@@ -431,12 +438,12 @@ func (a *app) state(r *http.Request) (any, error) {
 		st.EndsIn, st.EndsAt = max(1, int(time.Until(s.ends).Seconds())+1), s.ends.Format("15:04")
 	}
 	for _, u := range s.lanURLs() {
-		st.Links = append(st.Links, link{Label: "Same Wi-Fi", URL: u, QR: qrDataURL(s.withToken(u))})
+		st.Links = append(st.Links, link{Label: phrase("Same Wi-Fi"), URL: u, QR: qrDataURL(s.withToken(u))})
 	}
 	if s.cfg.internet {
 		u, msg := s.tunnel()
 		if u != "" {
-			st.Links = append(st.Links, link{Label: "Anywhere", URL: u, QR: qrDataURL(s.withToken(u))})
+			st.Links = append(st.Links, link{Label: phrase("Anywhere"), URL: u, QR: qrDataURL(s.withToken(u))})
 		}
 		st.InternetStatus = msg
 	}
@@ -643,6 +650,12 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 			delete(p.Quiet, k)
 		}
 	}
+	if p.Language != "" {
+		loadLangs()
+		if langs[p.Language] == nil {
+			return nil, errors.New("choose a language from the list")
+		}
+	}
 	if p.Transfers < 0 || p.Transfers > maxParallel {
 		return nil, errors.New("choose 1, 2 or 3 transfers at the same time")
 	}
@@ -670,4 +683,23 @@ func (a *app) quietNote(kind string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.settings.Prefs.Quiet[kind]
+}
+
+// windowLang is the language of the app window: the one picked in Settings,
+// or else the computer's, which the window's browser sends with each page.
+// It is remembered for the texts Ferry makes itself, like notifications.
+func (a *app) windowLang(r *http.Request) string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if al := acceptLang(r); al != "" {
+		a.sysLang = al
+	}
+	return pickLang(a.settings.Prefs.Language, a.sysLang)
+}
+
+// lang is the window's language for text made outside a request.
+func (a *app) lang() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return pickLang(a.settings.Prefs.Language, a.sysLang)
 }
