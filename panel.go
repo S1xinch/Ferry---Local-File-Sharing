@@ -228,9 +228,11 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="app">
 <header>
 <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M11 7.5v17M11 7.5h11M11 16h8"/></svg>Ferry</h1>
-<button type="button" data-go="share" class="on">Share</button>
+<nav aria-label="Pages" style="display:contents">
+<button type="button" data-go="share" class="on" aria-current="page">Share</button>
 <button type="button" data-go="receive">Receive</button>
 <button type="button" data-go="transfer">Transfer files</button>
+</nav>
 <span class="grow"></span>
 <button type="button" id="open-settings">Settings</button>
 </header>
@@ -282,7 +284,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <option value="25">25 MB a second</option>
 </select>
 <p class="hint">For everyone together. Use it if sharing slows down the internet for others at home.</p></div>
-<p class="error" id="err" hidden></p>
+<p class="error" role="alert" id="err" hidden></p>
 <div class="row-btns"><button type="button" class="primary" id="start">Start sharing</button></div>
 </div>
 
@@ -329,7 +331,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="rpin">PIN from the other computer</label>
 <input type="text" id="rpin" class="mono" inputmode="numeric" autocomplete="off" maxlength="12" style="width:140px"></div>
 <p class="hint">Files in this folder are kept the same as on the other computer, so changes you make to them here are overwritten. Files removed there move to a folder called .ferry-removed here. Files you put in this folder yourself are left alone.</p>
-<p class="error" id="rerr" hidden></p>
+<p class="error" role="alert" id="rerr" hidden></p>
 <div class="row-btns"><button type="button" class="primary" id="rstart">Start receiving</button></div>
 </div>
 
@@ -390,7 +392,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="port">Sharing port</label>
 <input type="number" id="port" min="1024" max="65535" placeholder="Automatic" style="width:160px">
 <p class="hint">Leave empty to pick one automatically. Set a port if you want the address for this computer to stay the same each time. Used the next time sharing starts.</p></div>
-<p class="error" id="prefs-err" hidden></p>
+<p class="error" role="alert" id="prefs-err" hidden></p>
 <div class="section">Receiving</div>
 <label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
 <div class="section">Trusted servers</div>
@@ -421,7 +423,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div id="recent-box" hidden><div class="section" style="margin-top:4px">Recent connections</div>
 <div class="recent" id="recent"></div>
 <p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. Passwords are not saved.</p></div>
-<p class="error" id="connect-err" hidden></p>
+<p class="error" role="alert" id="connect-err" hidden></p>
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">Cancel</button><button type="submit" class="primary" id="connect">Connect</button></div>
 </form></dialog>
 
@@ -440,7 +442,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="ask-no">Cancel</button><button type="button" id="ask-ok">OK</button></div>
 </form></dialog>
 
-<div id="toast" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="offline"><div><b>Ferry is not running</b><p id="offline-text" style="margin:6px 0 0"></p></div></div>
 
 <script>
@@ -521,7 +523,10 @@ var page = "share", visited = {};
 function go(p) {
   page = p;
   document.body.dataset.page = p;
-  document.querySelectorAll("[data-go]").forEach(function (b) { b.classList.toggle("on", b.dataset.go === p); });
+  document.querySelectorAll("[data-go]").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.go === p);
+    if (b.dataset.go === p) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   if (p === "transfer") {
     if (!xfer.local.loaded) loadPane("local", "");
     if (xfer.connected && !xfer.remote.loaded) loadPane("remote", "");
@@ -549,7 +554,10 @@ function renderFoot(s) {
 /* ---------- share ---------- */
 function setMode(m) {
   mode = m;
-  document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("on", b.dataset.mode === m); });
+  document.querySelectorAll(".seg button").forEach(function (b) {
+    b.classList.toggle("on", b.dataset.mode === m);
+    b.setAttribute("aria-pressed", b.dataset.mode === m ? "true" : "false");
+  });
   $("files-opts").hidden = m !== "files";
   $("site-opts").hidden = m !== "site";
   $("setup-title").textContent = m === "site" ? "Share a website" : "Share a folder";
@@ -771,6 +779,11 @@ function drawFound(errMsg) {
     tr.appendChild(f);
     tr.appendChild(el("td", "mono", c.addr));
     tr.onclick = function () { $("server").value = c.addr; drawFound(); $("rpin").focus(); };
+    // Reachable with the keyboard too: Tab to the row, Enter or Space picks it.
+    tr.tabIndex = 0;
+    tr.setAttribute("role", "button");
+    tr.setAttribute("aria-label", "Receive from " + c.name + ", " + c.folder);
+    tr.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tr.onclick(); } };
     body.appendChild(tr);
   });
 }
@@ -1109,6 +1122,8 @@ function updateButtons(side) {
 function drawPane(side) {
   var st = xfer[side];
   var input = q(side, "path");
+  // Redrawing replaces the rows; keep keyboard focus on the same row.
+  var focusAt = Array.prototype.indexOf.call(pane(side).querySelectorAll(".pane-list input[type=checkbox]"), document.activeElement);
   if (document.activeElement !== input) {
     input.value = st.path === ":drives" ? "Drives" : st.path;
     input.scrollLeft = input.scrollWidth; // keep the folder's own name in view
@@ -1136,6 +1151,7 @@ function drawPane(side) {
     box.checked = !!st.sel[e.name];
     box.setAttribute("aria-label", "Select " + e.name);
     box.onclick = function (ev) { ev.stopPropagation(); toggle(side, i, ev.shiftKey, true); };
+    box.onkeydown = function (ev) { rowKey(side, i, e, ev); };
     ck.appendChild(box);
     var nm = el("td", "nm");
     nm.appendChild(ico(e.dir));
@@ -1165,6 +1181,27 @@ function drawPane(side) {
   table.appendChild(body);
   list.appendChild(table);
   updateButtons(side);
+  if (focusAt >= 0) {
+    var again = list.querySelectorAll("input[type=checkbox]");
+    if (again.length) again[Math.min(focusAt, again.length - 1)].focus();
+  }
+}
+
+// rowKey moves around a file list with the keyboard: up and down go to the
+// next row, Enter opens a folder, Delete deletes what is selected.
+function rowKey(side, i, e, ev) {
+  var boxes = pane(side).querySelectorAll(".pane-list input[type=checkbox]");
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    ev.preventDefault();
+    var next = boxes[i + (ev.key === "ArrowDown" ? 1 : -1)];
+    if (next) next.focus();
+  } else if (ev.key === "Enter" && e.dir) {
+    ev.preventDefault();
+    openFolder(side, e.name);
+  } else if ((ev.key === "Delete" || ev.key === "Backspace") && !q(side, "delete").disabled) {
+    ev.preventDefault();
+    q(side, "delete").onclick();
+  }
 }
 
 // toggle selects a row: a plain click picks just it, ctrl/cmd or the
