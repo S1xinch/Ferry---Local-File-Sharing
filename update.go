@@ -446,7 +446,10 @@ func swapBinary(exe, newPath string) error {
 }
 
 // swapBundle copies the new app next to the old one (ditto keeps its
-// signature and permissions), then swaps the two folders.
+// signature and permissions), then swaps their Contents folders. Ferry.app
+// itself stays the same folder: the Dock remembers apps by folder, not by
+// name, so renaming it aside left the Dock pointing at Ferry.app.old and
+// showed the updated app as a second icon.
 func swapBundle(bundle, newApp string) error {
 	staged := filepath.Join(filepath.Dir(bundle), "Ferry.app.new")
 	os.RemoveAll(staged)
@@ -456,16 +459,24 @@ func swapBundle(bundle, newApp string) error {
 	}
 	old := bundle + ".old"
 	os.RemoveAll(old)
-	if err := os.Rename(bundle, old); err != nil {
+	if err := os.Mkdir(old, 0o755); err != nil {
 		os.RemoveAll(staged)
 		return err
 	}
-	if err := os.Rename(staged, bundle); err != nil {
-		os.Rename(old, bundle)
+	cur, next, aside := filepath.Join(bundle, "Contents"), filepath.Join(staged, "Contents"), filepath.Join(old, "Contents")
+	if err := os.Rename(cur, aside); err != nil {
+		os.RemoveAll(staged)
 		return err
 	}
-	// The old copy is still running from Ferry.app.old, so it is removed the
-	// next time Ferry opens rather than now.
+	if err := os.Rename(next, cur); err != nil {
+		os.Rename(aside, cur)
+		return err
+	}
+	os.RemoveAll(staged)
+	now := time.Now()
+	os.Chtimes(bundle, now, now) // so macOS reads the new version number
+	// The old copy is still running from Ferry.app.old/Contents, so it is
+	// removed the next time Ferry opens rather than now.
 	return nil
 }
 
