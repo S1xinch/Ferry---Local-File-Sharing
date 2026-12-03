@@ -27,5 +27,6 @@ func setOpenAtLogin(on bool) error {
 	if err != nil {
 		return err
 	}
-	return k.SetStringValue("Ferry", `"`+exe+`"`)
+	// --background: only the tray icon, no window, at sign-in.
+	return k.SetStringValue("Ferry", `"`+exe+`" `+backgroundFlag)
 }

@@ -39,8 +39,8 @@ type config struct {
 }
 
 func main() {
-	if len(os.Args) == 1 || isFinderLaunch(os.Args[1:]) {
-		next, err := runApp()
+	if len(os.Args) == 1 || isFinderLaunch(os.Args[1:]) || isBackgroundLaunch(os.Args[1:]) {
+		next, err := runApp(isBackgroundLaunch(os.Args[1:]))
 		if err != nil {
 			showError("Ferry could not start: " + err.Error())
 			os.Exit(1)
@@ -62,6 +62,13 @@ func main() {
 }
 
 // Older macOS versions pass "-psn_..." when an app is opened from Finder.
+// isBackgroundLaunch is the app started at sign-in: only the tray icon.
+func isBackgroundLaunch(args []string) bool {
+	return len(args) == 1 && args[0] == backgroundFlag
+}
+
+const backgroundFlag = "--background"
+
 func isFinderLaunch(args []string) bool {
 	return len(args) == 1 && len(args[0]) > 5 && args[0][:5] == "-psn_"
 }
