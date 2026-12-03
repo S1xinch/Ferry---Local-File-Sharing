@@ -48,6 +48,9 @@ type prefs struct {
 	AutoUpdate bool `json:"autoUpdate"` // check for updates on open and every few hours
 	Hidden     bool `json:"hidden"`     // do not answer "who is sharing?" on the Wi-Fi
 	Port       int  `json:"port"`       // port to share on, 0 for automatic
+	// KeepRemoved keeps files receive mode moved aside for good, instead of
+	// clearing them out after 30 days.
+	KeepRemoved bool `json:"keepRemoved"`
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -269,6 +272,8 @@ func (a *app) routes() http.Handler {
 	mux.HandleFunc("POST /api/text", a.api(a.sendText))
 	mux.HandleFunc("POST /api/text/clear", a.api(a.clearTexts))
 	mux.HandleFunc("POST /api/mirror/stop", a.api(a.stopMirror))
+	mux.HandleFunc("POST /api/mirror/removed", a.api(a.removedList))
+	mux.HandleFunc("POST /api/mirror/restore", a.api(a.removedRestore))
 	mux.HandleFunc("POST /api/discover", a.api(a.discover))
 	mux.HandleFunc("POST /api/quit", a.api(a.quitHandler))
 	mux.HandleFunc("POST /api/update", a.api(a.updateNow))
@@ -553,6 +558,7 @@ func (a *app) startReceive(in settings, pin string) (any, error) {
 		return nil, fmt.Errorf("cannot use that folder: %w", err)
 	}
 	m := newMirror(in.Server, pin, in.MirrorFolder)
+	m.keep = func() bool { a.mu.Lock(); defer a.mu.Unlock(); return a.settings.Prefs.KeepRemoved }
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	if err := m.login(ctx); err != nil {

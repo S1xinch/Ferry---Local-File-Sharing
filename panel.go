@@ -331,6 +331,11 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="stat"><div>Files there<b id="m-files"></b></div><div>Updated<b id="m-changed"></b></div><div>Moved aside<b id="m-removed"></b></div></div>
 <p class="hint" id="mirror-status"></p>
 <div class="row-btns"><button type="button" class="danger" id="mirror-stop">Stop receiving</button></div>
+<div id="removed-box" hidden>
+<div class="section">Replaced and removed</div>
+<p class="hint" style="margin-top:0">Files Ferry moved aside in this folder. Restore puts one back. They are cleared out after 30 days unless you change that in Settings.</p>
+<ul class="plain-list" id="removed-list"></ul>
+</div>
 </div>
 </aside>
 </main>
@@ -376,6 +381,8 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <input type="number" id="port" min="1024" max="65535" placeholder="Automatic" style="width:160px">
 <p class="hint">Leave empty to pick one automatically. Set a port if you want the address for this computer to stay the same each time. Used the next time sharing starts.</p></div>
 <p class="error" id="prefs-err" hidden></p>
+<div class="section">Receiving</div>
+<label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
 <div class="section">Trusted servers</div>
 <p class="hint">Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed.</p>
 <ul class="plain-list" id="trusted"></ul>
@@ -784,8 +791,37 @@ function renderMirror(mr) {
   var st = $("mirror-status");
   st.className = mr.lastError ? "hint lowtxt" : "hint";
   st.textContent = mr.lastError ? "Waiting to reconnect: " + mr.lastError
-    : mr.lastSync ? "Last checked " + mr.lastSync + ". Updated and moved aside count the files changed at that check. Files removed there are in .ferry-removed here."
+    : mr.lastSync ? "Last checked " + mr.lastSync + ". Updated and moved aside count the files changed at that check."
     : "Connecting...";
+  if (mr.lastSync !== removedKey) { removedKey = mr.lastSync; loadRemoved(); }
+}
+
+// The files receive mode moved into .ferry-removed, each with Restore.
+var removedKey = null;
+function loadRemoved() {
+  call("/api/mirror/removed", {}).then(function (j) {
+    var files = j.files || [], ul = $("removed-list");
+    $("removed-box").hidden = !files.length;
+    ul.textContent = "";
+    files.forEach(function (f) {
+      var li = el("li"), info = el("span", "grow");
+      info.appendChild(el("span", "", f.path));
+      info.appendChild(el("span", "sub", " " + f.when + ", " + fmtSize(f.size)));
+      var b = el("button", "small", "Restore");
+      b.type = "button";
+      b.setAttribute("aria-label", "Restore " + f.path);
+      b.onclick = function () {
+        b.disabled = true;
+        call("/api/mirror/restore", {stamp: f.stamp, path: f.path}).then(function (r) {
+          toast(r.path === f.path ? "Restored " + f.path : "Restored as " + r.path + ", because the other computer still has a file called " + base(f.path));
+          loadRemoved();
+        }).catch(function (e) { b.disabled = false; toast(e.message, true); });
+      };
+      li.appendChild(info);
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }).catch(function () {});
 }
 
 /* ---------- updates, settings, quit ---------- */
@@ -851,6 +887,7 @@ function savePrefs() {
   call("/api/prefs", {
     autoUpdate: $("autoupdate").checked,
     hidden: !$("findable").checked,
+    keepRemoved: $("keepremoved").checked,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -863,6 +900,7 @@ function savePrefs() {
 }
 $("autoupdate").onchange = savePrefs;
 $("findable").onchange = savePrefs;
+$("keepremoved").onchange = savePrefs;
 $("port").onchange = savePrefs;
 
 function renderSettings(s) {
@@ -870,6 +908,7 @@ function renderSettings(s) {
   if (!prefsFilled) {
     $("autoupdate").checked = !!p.autoUpdate;
     $("findable").checked = !p.hidden;
+    $("keepremoved").checked = !!p.keepRemoved;
     $("port").value = p.port || "";
     prefsFilled = true;
   }
