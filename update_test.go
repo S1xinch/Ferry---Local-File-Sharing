@@ -7,10 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestNewer(t *testing.T) {
@@ -200,5 +202,28 @@ func TestCheckSum(t *testing.T) {
 	}
 	if err := checkSum(file, "ferry-linux-x64", serve(good+"  ferry-mac.zip\n")); !errors.Is(err, errMismatch) {
 		t.Errorf("missing line: got %v, want mismatch", err)
+	}
+}
+
+// The new copy must only be opened after the old one has gone.
+func TestMacRelaunchWaitsForTheOldCopy(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("needs /bin/sh")
+	}
+	start := time.Now()
+	old := exec.Command("sleep", "0.5")
+	if err := old.Start(); err != nil {
+		t.Fatal(err)
+	}
+	go old.Wait()
+
+	cmd := macRelaunch("unused", old.Process.Pid)
+	// Swap "open" for a stand-in that does nothing.
+	cmd.Args[2] = strings.Replace(cmd.Args[2], `exec open "$2"`, `true`, 1)
+	if err := cmd.Run(); err != nil {
+		t.Fatal(err)
+	}
+	if waited := time.Since(start); waited < 500*time.Millisecond {
+		t.Errorf("opened after %v, before the old copy exited", waited)
 	}
 }
