@@ -121,6 +121,10 @@ var shell struct {
 // noteClicked opens the window; the app sets it.
 var noteClicked func()
 
+// shareFolderHook is only used on a Mac; Windows hands folders over with
+// --share (see sharemenu_windows.go).
+var shareFolderHook func(path string)
+
 // startShellWindow makes the hidden window that owns the icon.
 func startShellWindow() {
 	ready := make(chan struct{})
