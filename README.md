@@ -38,13 +38,15 @@ You only have to do that once. If macOS asks whether Ferry can accept incoming c
 
 While you share, the window lists who has opened it (like "iPhone (192.168.1.23)") and when they were last there, and the recent activity shows what they opened, downloaded or uploaded.
 
-You can close the window and sharing carries on. Open Ferry again, or on a Mac click it in the Dock, to get the window back, and hit **Stop sharing** when you're finished, or **Quit Ferry** in **Settings**. If nothing is being shared and the window has been closed for 3 minutes, it quits on its own.
+You can close the window and Ferry keeps running, with its icon in the tray at the bottom right on Windows (it may be tucked under the small arrow) or in the menu bar at the top on a Mac. The icon gets a green dot while something is shared. Click it for a menu with **Copy link**, **Stop sharing**, **Open Ferry** and **Quit Ferry**. On Windows a left click opens the window. On Linux there is no tray icon, so Ferry quits on its own when nothing is shared and the window has been closed for 3 minutes.
 
 If you only need it for a while, pick a time under **Stop sharing by itself** (15 minutes, an hour, 4 hours or a day) before you start. The window counts down, and sharing stops at that time even if you've forgotten about it.
 
 If sharing slows down the internet for others at home, pick a **Speed limit** (1, 5, 10 or 25 MB a second). It counts everyone together, uploads included.
 
-To have Ferry ready whenever you use the computer, tick **Open Ferry when I sign in to this computer** in **Settings**.
+To have Ferry ready whenever you use the computer, tick **Open Ferry when I sign in to this computer** in **Settings**. It then starts quietly in the tray without opening its window.
+
+To share a folder straight from File Explorer or Finder, right-click it and choose **Share with Ferry**. Ferry opens on the Share page with that folder picked and asks before it starts. On Windows 11 it's under **Show more options**. On a Mac it's under **Quick Actions** or **Services**; if you don't see it, open Ferry once from Applications, or turn it on in System Settings > Keyboard > Keyboard Shortcuts > Services. You can remove it from the menu in **Settings**.
 
 ### Sharing a folder
 

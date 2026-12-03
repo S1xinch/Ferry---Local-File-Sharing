@@ -1,11 +1,8 @@
-## What's new in Ferry 0.5.0
+## What's new in Ferry 0.6.0
 
-- **Remember server passwords.** Tick **Remember password** when you connect on the Transfer files page. Ferry keeps it in your computer's own password store (Credential Manager on Windows, Keychain on a Mac), and clicking a recent connection then connects straight away.
-- **Resume stopped transfers.** If the connection drops or you cancel, click **Resume** and the file carries on from where it stopped instead of starting over. Unfinished transfers are still there after you restart Ferry.
-- **Two transfers at once,** or one or three if you prefer (Settings > Transfer files). If a server only allows one connection, Ferry notices and slows down by itself.
-- **Notifications** when someone sends you files or a text, when long transfers finish and when an update is ready. Click one to open Ferry. Each kind can be switched off in Settings.
-- **Easier on phones.** The page visitors see has bigger buttons, a **Send files** button at the bottom of the screen, a grid of thumbnails for folders of photos, and it can be added to the home screen with Ferry's icon.
-- **Fix for Mac:** after Restart to update, Ferry now waits for the old copy to close before opening the new one, which could leave a second Ferry icon in the Dock. If your Dock shows two Ferry icons, right-click each and choose Options > Remove from Dock, then open Ferry from Applications and choose Options > Keep in Dock.
+- **Ferry lives in the tray.** On Windows its icon sits in the tray at the bottom right, and on a Mac in the menu bar at the top. Closing the window keeps Ferry running there. The icon gets a green dot while something is shared, and its menu has **Copy link**, **Stop sharing**, **Open Ferry** and **Quit Ferry**.
+- **Starts quietly.** With **Open Ferry when I sign in** ticked, Ferry now starts in the tray without popping its window open.
+- **Share with Ferry from the right-click menu.** Right-click a folder in File Explorer or Finder and choose **Share with Ferry**. Ferry opens with that folder picked and asks before it starts. On Windows 11 it's under **Show more options**, and on a Mac under **Quick Actions** or **Services**. You can remove it in Settings.
 
 ---
 

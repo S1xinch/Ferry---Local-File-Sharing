@@ -189,7 +189,7 @@ func (a *auth) loginHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusUnauthorized)
 	}
-	render(w, "login", data)
+	render(w, r, "login", data)
 }
 
 func (a *auth) logoutHandler(w http.ResponseWriter, r *http.Request) {
