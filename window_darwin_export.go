@@ -13,3 +13,12 @@ func ferryQuitRequested() {
 		go quitHook()
 	}
 }
+
+// ferryNoteClicked is called when a notification is clicked.
+//
+//export ferryNoteClicked
+func ferryNoteClicked() {
+	if noteClicked != nil {
+		go noteClicked()
+	}
+}

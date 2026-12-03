@@ -26,6 +26,7 @@ type fileShare struct {
 	readOnly bool
 	dropOnly bool // visitors only get a box to upload into: no listing, no downloads
 	opens    openLog
+	notify   func(kind, from string, n int, detail string) // see config.notify
 }
 
 func newFileShare(dir string, readOnly bool) (*fileShare, error) {
@@ -152,6 +153,7 @@ type listPage struct {
 	Entries  []entry
 	ReadOnly bool
 	Notice   string
+	Photos   bool // mostly pictures: start in the grid of thumbnails
 }
 
 // serveDrop is the whole share in drop box mode: a page to upload files into
@@ -218,6 +220,13 @@ func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des [
 		}
 		page.Entries = append(page.Entries, e)
 	}
+	thumbs := 0
+	for _, e := range page.Entries {
+		if e.Thumb {
+			thumbs++
+		}
+	}
+	page.Photos = thumbs >= 4 && thumbs*2 >= len(page.Entries)
 	render(w, "list", page)
 }
 
@@ -260,6 +269,9 @@ func (s *fileShare) upload(w http.ResponseWriter, r *http.Request, dir string) {
 		}
 		logf("Received %s from %s", target, who(r))
 		count++
+	}
+	if count > 0 && s.notify != nil {
+		s.notify(noteUploads, deviceName(r.UserAgent()), count, "")
 	}
 	http.Redirect(w, r, r.URL.Path+fmt.Sprintf("?done=%d", count), http.StatusSeeOther)
 }

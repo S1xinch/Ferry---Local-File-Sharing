@@ -140,6 +140,11 @@ type remoteFS interface {
 	List(p string) ([]remoteEntry, error)
 	Open(p string) (io.ReadCloser, error)
 	Create(p string, r io.Reader) error
+	// Size, OpenFrom and CreateFrom let a stopped transfer carry on from
+	// where it was. Servers that cannot do this return an error.
+	Size(p string) (int64, error)
+	OpenFrom(p string, off int64) (io.ReadCloser, error)
+	CreateFrom(p string, r io.Reader, off int64) error
 	Mkdir(p string) error
 	Remove(p string) error
 	RemoveDir(p string) error
@@ -403,6 +408,42 @@ func (f *sftpFS) Create(p string, r io.Reader) error {
 	return err
 }
 
+func (f *sftpFS) Size(p string) (int64, error) {
+	fi, err := f.c.Stat(p)
+	if err != nil {
+		return 0, err
+	}
+	return fi.Size(), nil
+}
+
+func (f *sftpFS) OpenFrom(p string, off int64) (io.ReadCloser, error) {
+	r, err := f.c.Open(p)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := r.Seek(off, io.SeekStart); err != nil {
+		r.Close()
+		return nil, err
+	}
+	return r, nil
+}
+
+func (f *sftpFS) CreateFrom(p string, r io.Reader, off int64) error {
+	w, err := f.c.OpenFile(p, os.O_WRONLY|os.O_CREATE)
+	if err != nil {
+		return err
+	}
+	if _, err := w.Seek(off, io.SeekStart); err != nil {
+		w.Close()
+		return err
+	}
+	_, err = w.ReadFrom(r)
+	if cerr := w.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
 func (f *sftpFS) Mkdir(p string) error         { return f.c.Mkdir(p) }
 func (f *sftpFS) Remove(p string) error        { return f.c.Remove(p) }
 func (f *sftpFS) RemoveDir(p string) error     { return f.c.RemoveDirectory(p) }
@@ -502,11 +543,18 @@ func (f *ftpFS) List(p string) ([]remoteEntry, error) {
 
 func (f *ftpFS) Open(p string) (io.ReadCloser, error) { return f.c.Retr(p) }
 func (f *ftpFS) Create(p string, r io.Reader) error   { return f.c.Stor(p, r) }
-func (f *ftpFS) Mkdir(p string) error                 { return f.c.MakeDir(p) }
-func (f *ftpFS) Remove(p string) error                { return f.c.Delete(p) }
-func (f *ftpFS) RemoveDir(p string) error             { return f.c.RemoveDir(p) }
-func (f *ftpFS) Rename(from, to string) error         { return f.c.Rename(from, to) }
-func (f *ftpFS) Close() error                         { return f.c.Quit() }
+func (f *ftpFS) Size(p string) (int64, error)         { return f.c.FileSize(p) }
+func (f *ftpFS) OpenFrom(p string, off int64) (io.ReadCloser, error) {
+	return f.c.RetrFrom(p, uint64(off))
+}
+func (f *ftpFS) CreateFrom(p string, r io.Reader, off int64) error {
+	return f.c.StorFrom(p, r, uint64(off))
+}
+func (f *ftpFS) Mkdir(p string) error         { return f.c.MakeDir(p) }
+func (f *ftpFS) Remove(p string) error        { return f.c.Delete(p) }
+func (f *ftpFS) RemoveDir(p string) error     { return f.c.RemoveDir(p) }
+func (f *ftpFS) Rename(from, to string) error { return f.c.Rename(from, to) }
+func (f *ftpFS) Close() error                 { return f.c.Quit() }
 
 // safeName reports whether a name from a server can be used as a file name
 // here. A hostile server could otherwise send "../../something".

@@ -54,7 +54,7 @@ Under **Visitors can**, choose what people get:
 - **Open, download and upload files.** The same, plus dragging files onto the page to upload them.
 - **Only upload files.** A drop box: they get a page to send you files and can't see anything already in the folder. Handy for collecting photos from everyone after a party. Drop boxes don't show up on other computers' Receive page.
 
-Pictures show a small thumbnail in the list, and other files show a tag with their type, like PDF or ZIP. Nothing gets overwritten: if someone uploads a second `photo.jpg` it's saved as `photo (1).jpg`.
+Pictures show a small thumbnail in the list, and other files show a tag with their type, like PDF or ZIP. A folder that is mostly photos opens as a grid of big thumbnails, and visitors can switch between **List** and **Grid**. On a phone the page has big buttons, a **Send files** button at the bottom of the screen, and it can be added to the home screen with Ferry's icon. Nothing gets overwritten: if someone uploads a second `photo.jpg` it's saved as `photo (1).jpg`.
 
 ### Sending a link or a note
 
@@ -78,12 +78,17 @@ Click **Transfer files** at the top of the window, then **Connect to a server**,
 
 - Pick the kind of server: **SFTP**, **FTP over TLS**, **FTPS** (implicit) or plain **FTP**. Your host's control panel usually says which one to use. For SFTP you can leave the password empty to log in with your SSH key.
 - Select files and click **Upload to server** or **Download here**, or drag them from one side to the other. Whole folders work too.
-- Transfers run one after another in the strip along the bottom, with progress, and you can cancel any of them. You can keep browsing while they run.
+- Transfers run in the strip along the bottom, two at a time (choose 1, 2 or 3 in **Settings > Transfer files**), with progress, and you can cancel any of them. You can keep browsing while they run. If a server only allows one connection, Ferry notices and does one at a time.
+- If a transfer stops because the connection dropped, or you cancelled it, click **Resume** and it carries on from where it stopped instead of starting over. Unfinished transfers are still there after you restart Ferry: connect to the same server and click **Resume**. **Clear finished** gives up on them and tidies away the partly downloaded files.
 - On both sides you can make folders, rename and delete. Deleting on your computer's side moves things to the Recycle Bin or Trash, so you can get them back. If that is not possible (on some USB drives), Ferry asks before deleting for good.
 - In the file lists, the up and down arrow keys move between rows, Space selects, Enter opens a folder and Delete deletes.
-- Your last 10 connections are listed under **Recent connections** when you connect, along with the folder you had open. Click one to fill in the details, then type the password. Passwords are never saved.
+- Your last 10 connections are listed under **Recent connections** when you connect, along with the folder you had open. Click one to fill in the details. Tick **Remember password** when you connect and Ferry keeps it in your computer's own password store (Credential Manager on Windows, Keychain on a Mac), never in its own files; next time, clicking the recent connection connects straight away. Removing a recent connection forgets its password too.
 
 The first time you connect to a server, Ferry shows its fingerprint and asks if you trust it, the same way FileZilla does. If that fingerprint ever changes, Ferry refuses to connect and tells you, because it can mean someone is pretending to be the server. If the server really was reinstalled, remove it under **Settings > Trusted servers** and connect again. Servers already in your `~/.ssh/known_hosts` are trusted automatically.
+
+### Notifications
+
+When Ferry's window is closed or behind other windows, it tells you in a notification when someone sends you files or a text, when transfers that took a while are finished, and when an update is ready. Several at once are grouped into one. Click a notification to open Ferry. Each kind can be switched off in **Settings > Notifications**. On a Mac, macOS asks once whether Ferry may show notifications.
 
 ### Updates
 
@@ -103,7 +108,7 @@ Each time Ferry opens, it checks GitHub for a newer release. If there is one, it
 
 ## Where it keeps things
 
-Ferry remembers your last choices (folder, port, checkboxes), your recent server connections (without passwords) and the servers you chose to trust, in small files in your user config folder:
+Ferry remembers your last choices (folder, port, checkboxes), your recent server connections (without passwords, which go in the system password store if you ask), unfinished transfers and the servers you chose to trust, in small files in your user config folder:
 
 - Windows: `%AppData%\ferry`
 - Mac: `~/Library/Application Support/ferry`

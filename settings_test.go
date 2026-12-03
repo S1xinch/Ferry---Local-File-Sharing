@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -44,7 +45,7 @@ func TestSettingsAreSavedAndSurviveSharing(t *testing.T) {
 		t.Fatalf("start: %d %v", code, out)
 	}
 	defer a.cur.stop()
-	if a.settings.Prefs != (prefs{AutoUpdate: false, Hidden: true}) {
+	if !reflect.DeepEqual(a.settings.Prefs, prefs{AutoUpdate: false, Hidden: true}) {
 		t.Fatalf("prefs lost when sharing started: %+v", a.settings.Prefs)
 	}
 	if !a.cur.cfg.hidden {

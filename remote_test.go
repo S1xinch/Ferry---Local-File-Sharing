@@ -295,6 +295,13 @@ func (f *fakeFS) RemoveDir(string) error               { return nil }
 func (f *fakeFS) Rename(string, string) error          { return nil }
 func (f *fakeFS) Close() error                         { return nil }
 func (f *fakeFS) Create(p string, r io.Reader) error   { _, err := io.Copy(io.Discard, r); return err }
+func (f *fakeFS) Size(p string) (int64, error)         { return int64(len(f.files[p])), nil }
+func (f *fakeFS) OpenFrom(p string, off int64) (io.ReadCloser, error) {
+	return nil, errors.New("fake server cannot resume")
+}
+func (f *fakeFS) CreateFrom(p string, r io.Reader, off int64) error {
+	return errors.New("fake server cannot resume")
+}
 func (f *fakeFS) Open(p string) (io.ReadCloser, error) {
 	if f.slow != nil {
 		return io.NopCloser(&blockingReader{f.slow}), nil
@@ -342,7 +349,7 @@ func TestDownloadIgnoresUnsafeNames(t *testing.T) {
 	}
 }
 
-func TestCancelLeavesNoPartialFile(t *testing.T) {
+func TestCancelLeavesOnlyAHiddenPart(t *testing.T) {
 	stop := make(chan struct{})
 	defer close(stop)
 	fs := &fakeFS{slow: stop}
@@ -351,18 +358,28 @@ func TestCancelLeavesNoPartialFile(t *testing.T) {
 	call(t, h, "/api/remote/connect", map[string]any{"protocol": "ftp", "host": "fake"})
 	dest := t.TempDir()
 	call(t, h, "/api/transfer", map[string]any{"up": false, "localDir": dest, "remoteDir": "/",
-		"items": []map[string]any{{"name": "big.iso", "size": 1 << 30}, {"name": "next.txt"}}})
+		"items": []map[string]any{{"name": "big.iso", "size": 1 << 30}, {"name": "next.txt", "size": 1 << 30}}})
 	time.Sleep(60 * time.Millisecond)
 	call(t, h, "/api/transfer/cancel", map[string]any{"id": 0})
 	vs := waitTransfers(t, a)
-	if vs[0].State != "cancelled" || vs[1].State != "cancelled" {
+	if vs[0].State != "cancelled" || vs[1].State != "cancelled" || !vs[0].Resumable {
 		t.Fatalf("states: %+v", vs)
 	}
 	if vs[0].Done == 0 {
 		t.Fatal("progress should have been counted before cancelling")
 	}
-	left, _ := os.ReadDir(dest)
-	if len(left) != 0 {
+	// Nothing that looks like a finished file; the hidden part waits for Resume.
+	for _, p := range []string{"big.iso", "next.txt"} {
+		if _, err := os.Stat(filepath.Join(dest, p)); err == nil {
+			t.Fatalf("%s looks finished but is not", p)
+		}
+	}
+	if _, err := os.Stat(partPath(filepath.Join(dest, "big.iso"))); err != nil {
+		t.Fatalf("the partial download was not kept: %v", err)
+	}
+	// Clear finished gives up on them and tidies the parts away.
+	call(t, h, "/api/transfer/clear", map[string]any{})
+	if left, _ := os.ReadDir(dest); len(left) != 0 {
 		t.Fatalf("files left behind: %v", left)
 	}
 }

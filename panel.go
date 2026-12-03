@@ -144,7 +144,7 @@ table.q td{padding:6px 12px;border-bottom:1px solid var(--line);white-space:nowr
 table.q .dirn{width:100px;font-size:12px;font-weight:600;color:var(--dim);text-transform:uppercase;letter-spacing:.04em}
 table.q .mt{width:150px}
 table.q .st{width:140px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}
-table.q .act{width:84px;text-align:right}
+table.q .act{width:100px;text-align:right;text-overflow:clip}
 table.q tr.has-err td{border-bottom:0}
 table.q tr.err td{padding-top:0;color:var(--out);font-size:12px;white-space:normal}
 .meter{height:4px;background:var(--track);border-radius:2px;overflow:hidden}
@@ -371,7 +371,7 @@ dialog h3{margin:0 0 10px;font-size:16px}
 </div>
 </div>
 <div class="queue" id="xfer-queue" hidden>
-<div class="bar"><h3>Transfers</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-cancel">Cancel all</button><button type="button" class="small" id="q-clear">Clear finished</button></div>
+<div class="bar"><h3>Transfers</h3><span class="sub grow" id="q-sum"></span><button type="button" class="small" id="q-resume" hidden>Resume all</button><button type="button" class="small" id="q-cancel">Cancel all</button><button type="button" class="small" id="q-clear">Clear finished</button></div>
 <table class="q"><tbody id="queue"></tbody></table>
 </div>
 </main>
@@ -383,6 +383,12 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div style="display:flex;gap:10px;align-items:baseline"><h3 class="grow">Settings</h3><span class="sub" id="prefs-saved"></span></div>
 <div class="section" style="margin-top:4px">Starting Ferry</div>
 <label class="check"><input type="checkbox" id="openatlogin"><span>Open Ferry when I sign in to this computer<span class="hint">Ferry opens its window when you sign in, so it is ready to share.</span></span></label>
+<div class="section">Notifications</div>
+<p class="hint">Ferry tells you in a notification, unless its window is in front.</p>
+<label class="check"><input type="checkbox" data-note="uploads"><span>Someone sends you files</span></label>
+<label class="check"><input type="checkbox" data-note="texts"><span>Someone sends you a text</span></label>
+<label class="check"><input type="checkbox" data-note="transfers"><span>Transfers that took a while are finished</span></label>
+<label class="check"><input type="checkbox" data-note="update"><span>An update is ready to install</span></label>
 <div class="section">Updates</div>
 <div style="display:flex;gap:8px;align-items:center"><span class="grow">This is Ferry {{.Version}}.</span>
 <button type="button" class="small" id="check">Check for updates</button><button type="button" class="small primary" id="check-install" hidden>Restart to update</button></div>
@@ -396,6 +402,10 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <p class="error" role="alert" id="prefs-err" hidden></p>
 <div class="section">Receiving</div>
 <label class="check"><input type="checkbox" id="keepremoved"><span>Keep replaced and removed files forever<span class="hint">Otherwise files in .ferry-removed are cleared out after 30 days.</span></span></label>
+<div class="section">Transfer files</div>
+<div class="field"><label for="parallel">Transfers at the same time</label>
+<select id="parallel" style="width:auto"><option value="1">1</option><option value="2">2</option><option value="3">3</option></select>
+<p class="hint">More at once is often faster with many small files. Some servers only allow one connection; Ferry notices and slows down by itself.</p></div>
 <div class="section">Trusted servers</div>
 <p class="hint">Servers you chose to trust on the Transfer files page. Remove one if its owner tells you its key or certificate changed.</p>
 <ul class="plain-list" id="trusted"></ul>
@@ -421,9 +431,10 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="cport">Port</label><input type="number" id="cport" min="1" max="65535" placeholder="22"></div></div>
 <div class="two"><div class="field"><label for="cuser">User name</label><input type="text" id="cuser" spellcheck="false" autocapitalize="off"></div>
 <div class="field"><label for="cpass">Password</label><input type="password" id="cpass"></div></div>
+<label class="check"><input type="checkbox" id="cremember"><span>Remember password<span class="hint" id="cremember-hint">Kept in this computer's own password store, not in Ferry's files.</span></span></label>
 <div id="recent-box" hidden><div class="section" style="margin-top:4px">Recent connections</div>
 <div class="recent" id="recent"></div>
-<p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. Passwords are not saved.</p></div>
+<p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. A connection marked Saved connects in one click.</p></div>
 <p class="error" role="alert" id="connect-err" hidden></p>
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">Cancel</button><button type="submit" class="primary" id="connect">Connect</button></div>
 </form></dialog>
@@ -467,7 +478,7 @@ function ico(dir) {
 
 function call(path, body) {
   return fetch(path, {
-    method: body === undefined && path === "/api/state" ? "GET" : "POST",
+    method: body === undefined && path.indexOf("/api/state") === 0 ? "GET" : "POST",
     headers: {"X-Ferry": "1", "Content-Type": "application/json"},
     body: body === undefined ? undefined : JSON.stringify(body)
   }).then(function (r) {
@@ -915,6 +926,8 @@ function savePrefs() {
     hidden: !$("findable").checked,
     keepRemoved: $("keepremoved").checked,
     openAtLogin: $("openatlogin").checked,
+    transfers: parseInt($("parallel").value, 10) || 0,
+    quiet: quietNotes(),
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = "Saved";
@@ -934,6 +947,14 @@ $("openatlogin").onchange = function () {
   savePrefs().catch(function () { $("openatlogin").checked = !$("openatlogin").checked; });
 };
 $("port").onchange = savePrefsQuiet;
+$("parallel").onchange = savePrefsQuiet;
+function noteBoxes() { return Array.prototype.slice.call(document.querySelectorAll("[data-note]")); }
+function quietNotes() {
+  var q = {};
+  noteBoxes().forEach(function (b) { if (!b.checked) q[b.dataset.note] = true; });
+  return q;
+}
+noteBoxes().forEach(function (b) { b.onchange = savePrefsQuiet; });
 
 function renderSettings(s) {
   var p = s.settings.prefs || {};
@@ -943,6 +964,8 @@ function renderSettings(s) {
     $("keepremoved").checked = !!p.keepRemoved;
     $("openatlogin").checked = !!p.openAtLogin;
     $("port").value = p.port || "";
+    $("parallel").value = String(p.transfers || 2);
+    noteBoxes().forEach(function (b) { b.checked = !(p.quiet || {})[b.dataset.note]; });
     prefsFilled = true;
   }
   var u = s.update || {};
@@ -993,7 +1016,7 @@ function connectNow(trust) {
   var body = {
     protocol: $("cproto").value, host: $("chost").value.trim(),
     port: parseInt($("cport").value, 10) || 0, user: $("cuser").value.trim(),
-    password: $("cpass").value, trust: trust || ""
+    password: $("cpass").value, trust: trust || "", remember: $("cremember").checked
   };
   return call("/api/remote/connect", body).then(function (r) {
     if (r.needsTrust) {
@@ -1010,6 +1033,7 @@ function connectNow(trust) {
     $("trust-dlg").close();
     $("connect-dlg").close();
     $("cpass").value = "";
+    if (r.warning) toast(r.warning, true);
     xfer.remote.loaded = false;
     return refresh().then(function () { loadPane("remote", r.path); });
   }).catch(function (e) { connErr(e.message); })
@@ -1031,12 +1055,16 @@ function fillFromRecent(r) {
   $("cport").value = r.port === defaultPorts[r.protocol] ? "" : r.port;
   $("cuser").value = r.user;
   $("cpass").value = "";
+  $("cpass").placeholder = r.saved ? "Saved" : "";
+  $("cremember").checked = !!r.saved;
   connErr("");
+  // With a saved password there is nothing to type, so connect straight away.
+  if (r.saved) { connectNow(""); return; }
   $("cpass").focus();
 }
 
 function renderRecent(list) {
-  var key = JSON.stringify(list.map(function (r) { return r.key; }));
+  var key = JSON.stringify(list.map(function (r) { return r.key + (r.saved ? "+" : ""); }));
   if (key === xfer.recentKey) return;
   xfer.recentKey = key;
   var box = $("recent");
@@ -1044,9 +1072,9 @@ function renderRecent(list) {
   $("recent-box").hidden = !list.length;
   list.forEach(function (r) {
     var item = el("span", "item");
-    var pick = el("button", "", r.label);
+    var pick = el("button", "", r.label + (r.saved ? " (Saved)" : ""));
     pick.type = "button";
-    pick.title = "Fill in this connection";
+    pick.title = r.saved ? "Connect with the saved password" : "Fill in this connection";
     pick.onclick = function () { fillFromRecent(r); };
     var x = el("button", "", "×");
     x.type = "button";
@@ -1317,20 +1345,26 @@ function send(from) {
 function trashName() { return /Win/.test(navigator.platform) ? "Recycle Bin" : "Trash"; }
 
 $("q-cancel").onclick = function () { call("/api/transfer/cancel", {id: 0}).then(refresh); };
+function resumeTransfer(id) {
+  call("/api/transfer/resume", {id: id}).then(refresh).catch(function (e) { toast(cap(e.message)); });
+}
+$("q-resume").onclick = function () { resumeTransfer(0); };
 $("q-clear").onclick = function () { call("/api/transfer/clear", {}).then(refresh); };
 
 function renderQueue(list) {
   var box = $("queue");
   box.textContent = "";
-  var active = 0, done = 0, failed = 0, bytes = 0, total = 0;
+  var active = 0, done = 0, failed = 0, bytes = 0, total = 0, stopped = 0;
   list.forEach(function (t) {
     if (t.state === "queued" || t.state === "running") active++;
     if (t.state === "done" && !t.dir) done++;
     if (t.state === "failed") failed++;
+    if (t.resumable && !t.dir) stopped++;
     if (!t.dir && (t.state === "queued" || t.state === "running")) { total += t.size; bytes += t.done; }
   });
   $("xfer-queue").hidden = !list.length;
   $("q-cancel").disabled = !active;
+  $("q-resume").hidden = stopped < 2;
   $("q-clear").disabled = active === list.length;
   var sum = [];
   if (active) sum.push(active + " to go" + (total ? ", " + fmtSize(Math.max(total - bytes, 0)) + " left" : ""));
@@ -1374,6 +1408,12 @@ function renderQueue(list) {
       c.type = "button";
       c.onclick = function () { call("/api/transfer/cancel", {id: t.id}).then(refresh); };
       act.appendChild(c);
+    } else if (t.resumable) {
+      var r = el("button", "small", "Resume");
+      r.type = "button";
+      r.title = "Carry on from where it stopped";
+      r.onclick = function () { resumeTransfer(t.id); };
+      act.appendChild(r);
     }
     tr.appendChild(act);
     box.appendChild(tr);
@@ -1509,7 +1549,7 @@ function render(s) {
 }
 
 function refresh() {
-  return call("/api/state").then(function (s) {
+  return call("/api/state" + (document.hasFocus() && !document.hidden ? "?focus=1" : "")).then(function (s) {
     if (!closing) $("offline").classList.remove("show");
     render(s);
   }).catch(function () { offline(closing || "Ferry has closed. Open Ferry again to keep sharing."); });
