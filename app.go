@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -60,6 +61,9 @@ type prefs struct {
 	// Language for the window: a code from lang/, or "" for the computer's.
 	Language string `json:"language,omitempty"`
 	TrayHint bool   `json:"trayHint,omitempty"` // told once that closing the window keeps Ferry in the tray
+	// HideShareMenu takes "Share with Ferry" off the right-click menu of
+	// folders (Windows). It is there unless switched off.
+	HideShareMenu bool `json:"hideShareMenu,omitempty"`
 }
 
 // startRequest is what the app window sends with Start. The receive PIN is
@@ -87,6 +91,7 @@ type app struct {
 	relaunch string        // set when an update is installed; started after this copy closes
 	tray     bool          // a tray or menu bar icon keeps Ferry running with no window
 	sysLang  string        // the computer's languages, as the window's browser reports them
+	offer    *shareOffer   // the last folder from "Share with Ferry"
 	notes    *notifier     // desktop notifications; nil in tests
 	show     chan struct{} // asks the native window to open again, nil without one
 
@@ -106,7 +111,7 @@ func configDir() string {
 // runApp opens the app window, or with background only the tray icon (at
 // sign-in). If an update was installed, it returns the program to start
 // once this copy has closed.
-func runApp(background bool) (string, error) {
+func runApp(l launch) (string, error) {
 	dir := configDir()
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return "", err
@@ -118,7 +123,7 @@ func runApp(background bool) (string, error) {
 		// Already running: just show its window again.
 		if tok, e := os.ReadFile(tokenFile); e == nil && panelAlive(panelPort) {
 			t := strings.TrimSpace(string(tok))
-			if askToShow(panelPort, t) {
+			if askToShow(panelPort, t, l.share) {
 				return "", nil
 			}
 			return "", openWindow(panelURL(panelPort, t)) // an older copy without /api/show
@@ -146,6 +151,12 @@ func runApp(background bool) (string, error) {
 	if a.settings.Prefs.OpenAtLogin && version != "dev" {
 		setOpenAtLogin(true) // keeps the entry pointing at this copy if Ferry was moved
 	}
+	if version != "dev" {
+		// Also refreshed each time, for a moved copy or a new language.
+		if err := setShareMenu(!a.settings.Prefs.HideShareMenu, tr(a.lang(), "Share with Ferry")); err != nil {
+			logf("Could not update the right-click menu: %v", err)
+		}
+	}
 	cleanupUpdateLeftovers()
 	if err := os.WriteFile(tokenFile, []byte(a.token), 0o600); err != nil {
 		return "", err
@@ -161,7 +172,10 @@ func runApp(background bool) (string, error) {
 	// With a tray icon Ferry stays running after its window closes, and can
 	// start with no window at all.
 	a.tray = a.startTray()
-	hidden := background && a.tray
+	hidden := l.background && a.tray
+	if l.share != "" {
+		a.offerShare(l.share)
+	}
 	go a.idleWatch()
 	go a.updateLoop()
 	// A window of Ferry's own, so the taskbar and Dock show Ferry. Without
@@ -240,9 +254,13 @@ func (a *app) showWindow() {
 }
 
 // askToShow asks the copy already running to show its window.
-func askToShow(port int, token string) bool {
+func askToShow(port int, token, share string) bool {
 	c := http.Client{Timeout: 2 * time.Second}
-	resp, err := c.Get(fmt.Sprintf("http://127.0.0.1:%d/api/show?k=%s", port, url.QueryEscape(token)))
+	u := fmt.Sprintf("http://127.0.0.1:%d/api/show?k=%s", port, url.QueryEscape(token))
+	if share != "" {
+		u += "&share=" + url.QueryEscape(share)
+	}
+	resp, err := c.Get(u)
 	if err != nil {
 		return false
 	}
@@ -286,10 +304,14 @@ func (a *app) routes() http.Handler {
 			http.Error(w, "Forbidden", http.StatusForbidden)
 			return
 		}
+		if f := r.URL.Query().Get("share"); f != "" {
+			a.offerShare(f)
+		}
 		a.showWindow()
 		io.WriteString(w, "ok")
 	})
 	mux.HandleFunc("POST /api/open", a.api(a.openLink))
+	mux.HandleFunc("POST /api/offer/seen", a.api(a.offerSeen))
 	mux.HandleFunc("GET /api/state", a.api(a.state))
 	mux.HandleFunc("POST /api/pick", a.api(a.pick))
 	mux.HandleFunc("POST /api/start", a.api(a.start))
@@ -364,7 +386,9 @@ func (a *app) page(w http.ResponseWriter, r *http.Request) {
 	renderIn(w, lang, "panel", struct {
 		Version   string
 		Languages []map[string]string
-	}{version, languagesView()})
+		ShareMenu bool // the right-click menu switch (Windows)
+		Mac       bool
+	}{version, languagesView(), hasShareMenu, runtime.GOOS == "darwin"})
 }
 
 type apiFunc func(r *http.Request) (any, error)
@@ -414,6 +438,7 @@ type state struct {
 	Update         updateState   `json:"update"`
 	Mirror         *mirrorStatus `json:"mirror,omitempty"`
 	Remote         remoteState   `json:"remote"`
+	Offer          *shareOffer   `json:"offer,omitempty"` // a folder from "Share with Ferry", to confirm
 }
 
 func qrDataURL(text string) string {
@@ -429,7 +454,7 @@ func (a *app) state(r *http.Request) (any, error) {
 		a.notes.focused()
 	}
 	a.mu.Lock()
-	s, st := a.cur, state{Settings: a.settings, Activity: recentActivity(30), Update: a.update, Stopped: a.stopped}
+	s, st := a.cur, state{Settings: a.settings, Activity: recentActivity(30), Update: a.update, Stopped: a.stopped, Offer: a.offer}
 	a.mu.Unlock()
 	st.Remote = a.remote().state()
 	a.mu.Lock()
@@ -673,7 +698,14 @@ func (a *app) savePrefs(r *http.Request) (any, error) {
 	}
 	a.mu.Lock()
 	changed := p.OpenAtLogin != a.settings.Prefs.OpenAtLogin
+	menuChanged := p.HideShareMenu != a.settings.Prefs.HideShareMenu || p.Language != a.settings.Prefs.Language
 	a.mu.Unlock()
+	if menuChanged {
+		if err := setShareMenu(!p.HideShareMenu, tr(pickLang(p.Language, a.sysLangNow()), "Share with Ferry")); err != nil {
+			logf("Could not change the right-click menu: %v", err)
+			return nil, errors.New("this computer did not let Ferry change the right-click menu")
+		}
+	}
 	if changed {
 		if err := setOpenAtLogin(p.OpenAtLogin); err != nil {
 			logf("Could not change opening at sign-in: %v", err)
@@ -739,4 +771,49 @@ func (a *app) windowClosed() {
 		L := a.lang()
 		a.notes.now(tr(L, "Ferry is still running"), tr(L, "Click the Ferry icon in the corner of the taskbar to open it again, or right-click it to quit."))
 	}
+}
+
+// shareOffer is a folder someone chose "Share with Ferry" on. The window
+// shows it ready to share and asks first, so a stray click never shares
+// anything. ID tells the window a new offer from an old one.
+type shareOffer struct {
+	ID     int    `json:"id"`
+	Folder string `json:"folder"`
+}
+
+func (a *app) offerShare(folder string) {
+	if fi, err := os.Stat(folder); err != nil || !fi.IsDir() {
+		logf("Share with Ferry: %s is not a folder", folder)
+		return
+	}
+	a.mu.Lock()
+	id := 1
+	if a.offer != nil {
+		id = a.offer.ID + 1
+	}
+	a.offer = &shareOffer{ID: id, Folder: folder}
+	a.mu.Unlock()
+}
+
+// offerSeen is the window saying it has shown the offer, so it is not
+// shown again when the window reloads.
+func (a *app) offerSeen(r *http.Request) (any, error) {
+	var in struct {
+		ID int `json:"id"`
+	}
+	if err := json.NewDecoder(io.LimitReader(r.Body, 1<<10)).Decode(&in); err != nil {
+		return nil, errors.New("bad request")
+	}
+	a.mu.Lock()
+	if a.offer != nil && a.offer.ID == in.ID {
+		a.offer = nil
+	}
+	a.mu.Unlock()
+	return map[string]bool{"ok": true}, nil
+}
+
+func (a *app) sysLangNow() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.sysLang
 }

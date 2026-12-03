@@ -25,6 +25,27 @@
 	<string>Ferry uses your local network to find other computers running Ferry and to share files with them.</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<!-- "Share with Ferry" in Finder's right-click menu (Quick Actions or Services), handled in tray_darwin.go. -->
+	<key>NSServices</key>
+	<array>
+		<dict>
+			<key>NSMenuItem</key>
+			<dict>
+				<key>default</key>
+				<string>Share with Ferry</string>
+			</dict>
+			<key>NSMessage</key>
+			<string>shareWithFerry</string>
+			<key>NSPortName</key>
+			<string>Ferry</string>
+			<key>NSRequiredContext</key>
+			<dict/>
+			<key>NSSendFileTypes</key>
+			<array>
+				<string>public.folder</string>
+			</array>
+		</dict>
+	</array>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
 </dict>

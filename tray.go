@@ -46,6 +46,10 @@ func (a *app) trayMenu() trayMenu {
 // startTray shows the icon and keeps its menu up to date. It returns false
 // where there is no tray (Linux), so Ferry behaves as before.
 func (a *app) startTray() bool {
+	shareFolderHook = func(path string) {
+		a.offerShare(path)
+		a.showWindow()
+	}
 	if !trayStart(a.trayClick) {
 		return false
 	}

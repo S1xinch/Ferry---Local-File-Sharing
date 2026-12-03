@@ -384,6 +384,8 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="section" style="margin-top:4px">{{t "Language"}}</div>
 <div class="field"><select id="language" style="width:auto" aria-label="{{t "Language"}}"><option value="">{{t "Same as this computer"}}</option>{{range .Languages}}<option value="{{.code}}">{{.name}}</option>{{end}}</select></div>
 <div class="section">{{t "Starting Ferry"}}</div>
+{{if .ShareMenu}}<label class="check"><input type="checkbox" id="sharemenu"><span>{{t "Show Share with Ferry when I right-click a folder"}}<span class="hint">{{t "In File Explorer. On Windows 11 it is under Show more options."}}</span></span></label>{{end}}
+{{if .Mac}}<p class="hint">{{t "To share a folder from Finder, right-click it and choose Quick Actions or Services, then Share with Ferry."}}</p>{{end}}
 <label class="check"><input type="checkbox" id="openatlogin"><span>{{t "Open Ferry when I sign in to this computer"}}<span class="hint">{{t "Ferry opens its window when you sign in, so it is ready to share."}}</span></span></label>
 <div class="section">{{t "Notifications"}}</div>
 <p class="hint">{{t "Ferry tells you in a notification, unless its window is in front."}}</p>
@@ -939,6 +941,7 @@ function savePrefs() {
     transfers: parseInt($("parallel").value, 10) || 0,
     quiet: quietNotes(),
     language: $("language").value,
+    hideShareMenu: $("sharemenu") ? !$("sharemenu").checked : false,
     port: port ? parseInt(port, 10) || -1 : 0
   }).then(function () {
     $("prefs-saved").textContent = T("Saved");
@@ -960,6 +963,9 @@ $("openatlogin").onchange = function () {
 $("port").onchange = savePrefsQuiet;
 $("parallel").onchange = savePrefsQuiet;
 // A new language needs the window drawn again in it.
+if ($("sharemenu")) $("sharemenu").onchange = function () {
+  savePrefs().catch(function () { $("sharemenu").checked = !$("sharemenu").checked; });
+};
 $("language").onchange = function () { savePrefs().then(function () { location.replace("/"); }).catch(function () {}); };
 function noteBoxes() { return Array.prototype.slice.call(document.querySelectorAll("[data-note]")); }
 function quietNotes() {
@@ -979,6 +985,7 @@ function renderSettings(s) {
     $("port").value = p.port || "";
     $("parallel").value = String(p.transfers || 2);
     $("language").value = p.language || "";
+    if ($("sharemenu")) $("sharemenu").checked = !p.hideShareMenu;
     noteBoxes().forEach(function (b) { b.checked = !(p.quiet || {})[b.dataset.note]; });
     prefsFilled = true;
   }
@@ -1555,11 +1562,25 @@ function render(s) {
   }
   renderMirror(s.mirror);
   renderSettings(s);
+  if (s.offer) offerShare(s.offer);
   renderRemote(s.remote);
   var u = s.update || {};
   $("update").hidden = !u.ready || laterVersion === u.version;
   if (u.ready && !$("update-go").disabled) $("update-text").textContent = T("Ferry {version} is downloaded. Restart Ferry to switch to it. Your settings are kept.", {version: u.version});
   renderFoot(s);
+}
+
+// "Share with Ferry" on a folder: show it ready to share, and ask first.
+function offerShare(o) {
+  call("/api/offer/seen", {id: o.id}).catch(function () {});
+  var name = base(o.folder);
+  if (running || receiving) { toast(T("Stop what Ferry is doing first, then share {name}.", {name: name}), true); return; }
+  go("share");
+  setMode("files");
+  $("folder").value = o.folder;
+  folderChanged();
+  ask({title: T("Share {name}?", {name: name}), text: T("Anyone with the link and the PIN can open it. Check what visitors can do on the right, or start now."), ok: T("Start sharing")})
+    .then(function (yes) { if (yes) $("start").click(); });
 }
 
 function refresh() {

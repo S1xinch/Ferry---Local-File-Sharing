@@ -39,8 +39,8 @@ type config struct {
 }
 
 func main() {
-	if len(os.Args) == 1 || isFinderLaunch(os.Args[1:]) || isBackgroundLaunch(os.Args[1:]) {
-		next, err := runApp(isBackgroundLaunch(os.Args[1:]))
+	if l, ok := appLaunch(os.Args[1:]); ok {
+		next, err := runApp(l)
 		if err != nil {
 			showError("Ferry could not start: " + err.Error())
 			os.Exit(1)
@@ -62,12 +62,27 @@ func main() {
 }
 
 // Older macOS versions pass "-psn_..." when an app is opened from Finder.
-// isBackgroundLaunch is the app started at sign-in: only the tray icon.
-func isBackgroundLaunch(args []string) bool {
-	return len(args) == 1 && args[0] == backgroundFlag
+// launch is how the app was started, other than plainly.
+type launch struct {
+	background bool   // at sign-in: only the tray icon
+	share      string // "Share with Ferry" on a folder: offer to share it
 }
 
-const backgroundFlag = "--background"
+const backgroundFlag, shareFlag = "--background", "--share"
+
+// appLaunch tells the app apart from the terminal version, which is used
+// whenever there are other arguments.
+func appLaunch(args []string) (launch, bool) {
+	switch {
+	case len(args) == 0 || isFinderLaunch(args):
+		return launch{}, true
+	case len(args) == 1 && args[0] == backgroundFlag:
+		return launch{background: true}, true
+	case len(args) == 2 && args[0] == shareFlag:
+		return launch{share: args[1]}, true
+	}
+	return launch{}, false
+}
 
 func isFinderLaunch(args []string) bool {
 	return len(args) == 1 && len(args[0]) > 5 && args[0][:5] == "-psn_"

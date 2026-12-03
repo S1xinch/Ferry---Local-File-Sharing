@@ -1,6 +1,11 @@
 package main
 
 import (
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -55,8 +60,69 @@ func TestTrayHintOnce(t *testing.T) {
 	}
 }
 
-func TestBackgroundLaunch(t *testing.T) {
-	if !isBackgroundLaunch([]string{"--background"}) || isBackgroundLaunch([]string{"files", "--background"}) || isBackgroundLaunch(nil) {
-		t.Fatal("isBackgroundLaunch")
+func TestAppLaunch(t *testing.T) {
+	cases := []struct {
+		args []string
+		app  bool
+		want launch
+	}{
+		{nil, true, launch{}},
+		{[]string{"-psn_0_123"}, true, launch{}},
+		{[]string{"--background"}, true, launch{background: true}},
+		{[]string{"--share", "/tmp/x"}, true, launch{share: "/tmp/x"}},
+		{[]string{"files", "/tmp/x"}, false, launch{}},
+		{[]string{"--share"}, false, launch{}},
 	}
+	for _, c := range cases {
+		got, ok := appLaunch(c.args)
+		if ok != c.app || got != c.want {
+			t.Errorf("appLaunch(%q) = %+v, %v", c.args, got, ok)
+		}
+	}
+}
+
+func TestShareWithFerry(t *testing.T) {
+	a, h := remoteTestApp(t)
+	dir := t.TempDir()
+	// Another launch hands the folder over through /api/show.
+	code, _ := panelGet(t, h, "/api/show?k=secret&share="+url.QueryEscape(dir))
+	if code != 200 {
+		t.Fatalf("show: %d", code)
+	}
+	st := getState(t, h)
+	if st.Offer == nil || st.Offer.Folder != dir {
+		t.Fatalf("offer: %+v", st.Offer)
+	}
+	// Once the window has shown it, it is not shown again.
+	call(t, h, "/api/offer/seen", map[string]any{"id": st.Offer.ID})
+	if getState(t, h).Offer != nil {
+		t.Fatal("offer still there after the window saw it")
+	}
+	// Something that is not a folder is ignored, and the wrong key does nothing.
+	a.offerShare(filepath.Join(dir, "missing"))
+	if code, _ := panelGet(t, h, "/api/show?k=wrong&share="+url.QueryEscape(dir)); code != 403 || getState(t, h).Offer != nil {
+		t.Fatalf("bad offers were taken: %d", code)
+	}
+}
+
+func panelGet(t *testing.T, h http.Handler, path string) (int, string) {
+	t.Helper()
+	req := httptest.NewRequest("GET", "http://127.0.0.1:47615"+path, nil)
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	return rec.Code, rec.Body.String()
+}
+
+func getState(t *testing.T, h http.Handler) state {
+	t.Helper()
+	req := httptest.NewRequest("GET", "http://127.0.0.1:47615/api/state", nil)
+	req.Header.Set("X-Ferry", "1")
+	req.AddCookie(&http.Cookie{Name: panelCookie, Value: "secret"})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, req)
+	var st state
+	if err := json.Unmarshal(rec.Body.Bytes(), &st); err != nil {
+		t.Fatalf("state: %v %s", err, rec.Body.String())
+	}
+	return st
 }

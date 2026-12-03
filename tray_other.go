@@ -8,3 +8,5 @@ package main
 func trayStart(click func(id string)) bool { return false }
 func trayUpdate(m trayMenu)                {}
 func copyToClipboard(text string) bool     { return false }
+
+var shareFolderHook func(path string)

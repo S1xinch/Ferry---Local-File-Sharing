@@ -31,3 +31,12 @@ func ferryTrayClicked(id *C.char) {
 		go trayClickHook(C.GoString(id))
 	}
 }
+
+// ferryShareFolder is called for "Share with Ferry" in Finder.
+//
+//export ferryShareFolder
+func ferryShareFolder(path *C.char) {
+	if shareFolderHook != nil {
+		go shareFolderHook(C.GoString(path))
+	}
+}

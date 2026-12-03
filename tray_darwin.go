@@ -9,6 +9,23 @@ package main
 #include <stdlib.h>
 
 void ferryTrayClicked(char *id);
+void ferryShareFolder(char *path);
+
+// FerryServices answers "Share with Ferry" from Finder (NSServices in
+// packaging/Info.plist).
+@interface FerryServices : NSObject
+@end
+
+@implementation FerryServices
+- (void)shareWithFerry:(NSPasteboard *)pb userData:(NSString *)data error:(NSString **)err {
+	NSArray *urls = [pb readObjectsForClasses:@[[NSURL class]]
+		options:@{NSPasteboardURLReadingFileURLsOnlyKey: @YES}];
+	if ([urls count] == 0) return;
+	ferryShareFolder((char *)[[(NSURL *)urls[0] path] fileSystemRepresentation]);
+}
+@end
+
+static FerryServices *ferryServices;
 
 @interface FerryTrayTarget : NSObject
 @end
@@ -45,6 +62,9 @@ static void ferryTrayStart(const void *idle, int idleLen, const void *sharing, i
 		ferryTrayItem = [[[NSStatusBar systemStatusBar] statusItemWithLength:NSSquareStatusItemLength] retain];
 		ferryTrayItem.button.image = ferryTrayIdle;
 		ferryTrayItem.button.toolTip = @"Ferry";
+		ferryServices = [[FerryServices alloc] init];
+		[NSApp setServicesProvider:ferryServices];
+		NSUpdateDynamicServices();
 	});
 }
 
@@ -104,6 +124,9 @@ var menubarPNG []byte
 var menubarSharingPNG []byte
 
 var trayClickHook func(id string)
+
+// shareFolderHook offers a folder from "Share with Ferry"; the app sets it.
+var shareFolderHook func(path string)
 
 func trayStart(click func(id string)) bool {
 	trayClickHook = click
