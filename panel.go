@@ -421,9 +421,10 @@ dialog h3{margin:0 0 10px;font-size:16px}
 <div class="field"><label for="cport">Port</label><input type="number" id="cport" min="1" max="65535" placeholder="22"></div></div>
 <div class="two"><div class="field"><label for="cuser">User name</label><input type="text" id="cuser" spellcheck="false" autocapitalize="off"></div>
 <div class="field"><label for="cpass">Password</label><input type="password" id="cpass"></div></div>
+<label class="check"><input type="checkbox" id="cremember"><span>Remember password<span class="hint" id="cremember-hint">Kept in this computer's own password store, not in Ferry's files.</span></span></label>
 <div id="recent-box" hidden><div class="section" style="margin-top:4px">Recent connections</div>
 <div class="recent" id="recent"></div>
-<p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. Passwords are not saved.</p></div>
+<p class="hint" style="margin-top:6px">Ferry remembers the server, user name and last folder. A connection marked Saved connects in one click.</p></div>
 <p class="error" role="alert" id="connect-err" hidden></p>
 <div class="dlg-btns"><span class="grow"></span><button type="button" id="connect-cancel">Cancel</button><button type="submit" class="primary" id="connect">Connect</button></div>
 </form></dialog>
@@ -993,7 +994,7 @@ function connectNow(trust) {
   var body = {
     protocol: $("cproto").value, host: $("chost").value.trim(),
     port: parseInt($("cport").value, 10) || 0, user: $("cuser").value.trim(),
-    password: $("cpass").value, trust: trust || ""
+    password: $("cpass").value, trust: trust || "", remember: $("cremember").checked
   };
   return call("/api/remote/connect", body).then(function (r) {
     if (r.needsTrust) {
@@ -1010,6 +1011,7 @@ function connectNow(trust) {
     $("trust-dlg").close();
     $("connect-dlg").close();
     $("cpass").value = "";
+    if (r.warning) toast(r.warning, true);
     xfer.remote.loaded = false;
     return refresh().then(function () { loadPane("remote", r.path); });
   }).catch(function (e) { connErr(e.message); })
@@ -1031,12 +1033,16 @@ function fillFromRecent(r) {
   $("cport").value = r.port === defaultPorts[r.protocol] ? "" : r.port;
   $("cuser").value = r.user;
   $("cpass").value = "";
+  $("cpass").placeholder = r.saved ? "Saved" : "";
+  $("cremember").checked = !!r.saved;
   connErr("");
+  // With a saved password there is nothing to type, so connect straight away.
+  if (r.saved) { connectNow(""); return; }
   $("cpass").focus();
 }
 
 function renderRecent(list) {
-  var key = JSON.stringify(list.map(function (r) { return r.key; }));
+  var key = JSON.stringify(list.map(function (r) { return r.key + (r.saved ? "+" : ""); }));
   if (key === xfer.recentKey) return;
   xfer.recentKey = key;
   var box = $("recent");
@@ -1044,9 +1050,9 @@ function renderRecent(list) {
   $("recent-box").hidden = !list.length;
   list.forEach(function (r) {
     var item = el("span", "item");
-    var pick = el("button", "", r.label);
+    var pick = el("button", "", r.label + (r.saved ? " (Saved)" : ""));
     pick.type = "button";
-    pick.title = "Fill in this connection";
+    pick.title = r.saved ? "Connect with the saved password" : "Fill in this connection";
     pick.onclick = function () { fillFromRecent(r); };
     var x = el("button", "", "×");
     x.type = "button";
