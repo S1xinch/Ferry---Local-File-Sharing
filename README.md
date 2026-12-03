@@ -48,8 +48,6 @@ To have Ferry ready whenever you use the computer, tick **Open Ferry when I sign
 
 To share a folder straight from File Explorer or Finder, right-click it and choose **Share with Ferry**. Ferry opens on the Share page with that folder picked and asks before it starts. On Windows 11 it's under **Show more options**. On a Mac it's under **Quick Actions** or **Services**; if you don't see it, open Ferry once from Applications, or turn it on in System Settings > Keyboard > Keyboard Shortcuts > Services. You can remove it from the menu in **Settings**.
 
-Ferry follows your computer's language. To pick another, use **Language** in **Settings**. Visitors see the page in their own browser's language.
-
 ### Sharing a folder
 
 Under **Visitors can**, choose what people get:
