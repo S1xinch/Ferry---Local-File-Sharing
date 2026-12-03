@@ -87,3 +87,36 @@ func mustRead(t *testing.T, path, want string) {
 		t.Errorf("%s = %q, want %q", path, b, want)
 	}
 }
+
+func TestMirrorKeepsPersonsOwnFilesAndSkipsMirrorFiles(t *testing.T) {
+	src, dst := t.TempDir(), t.TempDir()
+	os.WriteFile(filepath.Join(src, "notes.txt"), []byte("theirs"), 0o644)
+	// The other computer shares a folder that is itself a mirror.
+	os.WriteFile(filepath.Join(src, mirrorStateFile), []byte(`["x"]`), 0o644)
+	os.MkdirAll(filepath.Join(src, mirrorTrashDir, "old"), 0o755)
+	os.WriteFile(filepath.Join(src, mirrorTrashDir, "old", "gone.txt"), []byte("old"), 0o644)
+	// The person already has a different notes.txt here.
+	os.WriteFile(filepath.Join(dst, "notes.txt"), []byte("mine"), 0o644)
+
+	s, err := startShare(config{mode: "files", folder: src, pin: "424242", readOnly: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(s.stop)
+	m := newMirror(fmt.Sprintf("127.0.0.1:%d", s.port), "424242", dst)
+	if err := m.round(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	mustRead(t, filepath.Join(dst, "notes.txt"), "theirs")
+	kept, _ := filepath.Glob(filepath.Join(dst, mirrorTrashDir, "*", "notes.txt"))
+	if len(kept) != 1 {
+		t.Fatalf("the person's own notes.txt should be in the trash, found %v", kept)
+	}
+	mustRead(t, kept[0], "mine")
+	if _, err := os.Stat(filepath.Join(dst, mirrorTrashDir, "old", "gone.txt")); !os.IsNotExist(err) {
+		t.Fatal("the other computer's trash must not be copied")
+	}
+	if st := m.snapshot(); st.Changed != 1 {
+		t.Errorf("only notes.txt should be downloaded: %+v", st)
+	}
+}

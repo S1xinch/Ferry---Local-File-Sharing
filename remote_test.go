@@ -389,3 +389,19 @@ func TestLocalList(t *testing.T) {
 		t.Fatal("../ should be refused")
 	}
 }
+
+func TestReconnectingSameServerKeepsQueue(t *testing.T) {
+	a := remoteConfig{Protocol: protoSFTP, Host: "a.example", Port: 22, User: "me"}
+	b := remoteConfig{Protocol: protoSFTP, Host: "b.example", Port: 22, User: "me"}
+	job := &transfer{state: "queued"}
+	q := &transferQueue{cfg: &a, jobs: []*transfer{job}}
+	same := a
+	q.setServer(&same)
+	if job.state != "queued" {
+		t.Fatalf("connecting to the same server again cancelled the queue: %s", job.state)
+	}
+	q.setServer(&b)
+	if job.state != "cancelled" {
+		t.Fatalf("switching servers should cancel waiting transfers: %s", job.state)
+	}
+}
