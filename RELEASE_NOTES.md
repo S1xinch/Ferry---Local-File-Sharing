@@ -1,19 +1,8 @@
-## What's new in Ferry 0.3
+## What's new in Ferry 0.3.1
 
-**See who is looking.** The Share page now lists each device that opened your share, like "iPhone (192.168.1.23)", and when it was last seen. Recent activity also shows what people opened and downloaded.
+**Fix for Mac:** updating Ferry no longer adds a second Ferry icon to the Dock. This fix takes effect from the next update after this one, because the copy you have now is the one that installs the update.
 
-**Stop sharing by itself.** Before you start, choose to stop after 15 minutes, 1 hour, 4 hours or 1 day. A counter shows the time left.
-
-**Send text.** A Text box on both sides passes links and notes between your computer and the other device, with Copy buttons. Texts are gone when sharing stops.
-
-**Drop box.** Pick "Only upload files" and visitors get a page to send you files, without seeing anything already in the folder.
-
-**Fixes**
-- Receive mode no longer overwrites a file of your own that has the same name. Your copy is moved to `.ferry-removed` first.
-- Receiving from a computer that is itself receiving no longer downloads the same files over and over.
-- Connecting again to the same server on Transfer files keeps your transfer queue running.
-
-**Tell me what's broken.** Settings > About has a link to report a problem or suggest an idea.
+If you have two Ferry icons in your Dock after updating to 0.3.0 or 0.3.1, right-click the one that shows a question mark or does nothing and choose **Options > Remove from Dock**.
 
 ---
 
