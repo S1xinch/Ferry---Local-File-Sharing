@@ -121,3 +121,48 @@ func TestMacBundle(t *testing.T) {
 		}
 	}
 }
+
+// The Dock follows an app's folder, so an update must keep Ferry.app the
+// same folder and only swap what is inside it.
+func TestSwapBundleKeepsTheSameFolder(t *testing.T) {
+	if runtime.GOOS != "darwin" {
+		t.Skip("uses ditto, which only Macs have")
+	}
+	dir := t.TempDir()
+	app := func(name, marker string) string {
+		p := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Join(p, "Contents"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(p, "Contents", "marker"), []byte(marker), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	bundle, newApp := app("Ferry.app", "old"), app("download/Ferry.app", "new")
+	before, err := os.Stat(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := swapBundle(bundle, newApp); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(bundle)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !os.SameFile(before, after) {
+		t.Error("Ferry.app was replaced by a different folder, the Dock would lose it")
+	}
+	for path, want := range map[string]string{
+		filepath.Join(bundle, "Contents", "marker"):        "new",
+		filepath.Join(bundle+".old", "Contents", "marker"): "old",
+	} {
+		if b, err := os.ReadFile(path); err != nil || string(b) != want {
+			t.Errorf("%s = %q, %v; want %q", path, b, err, want)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "Ferry.app.new")); !os.IsNotExist(err) {
+		t.Error("Ferry.app.new was left behind")
+	}
+}
