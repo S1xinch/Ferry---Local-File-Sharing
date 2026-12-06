@@ -1,8 +1,7 @@
-## What's new in Ferry 0.6.0
+## What's new in Ferry 0.6.1
 
-- **Ferry lives in the tray.** On Windows its icon sits in the tray at the bottom right, and on a Mac in the menu bar at the top. Closing the window keeps Ferry running there. The icon gets a green dot while something is shared, and its menu has **Copy link**, **Stop sharing**, **Open Ferry** and **Quit Ferry**.
-- **Starts quietly.** With **Open Ferry when I sign in** ticked, Ferry now starts in the tray without popping its window open.
-- **Share with Ferry from the right-click menu.** Right-click a folder in File Explorer or Finder and choose **Share with Ferry**. Ferry opens with that folder picked and asks before it starts. On Windows 11 it's under **Show more options**, and on a Mac under **Quick Actions** or **Services**. You can remove it in Settings.
+- **See when files were added.** The page people open to see your shared folder now shows when each file was added, next to when it was last changed. Some drives, like some USB sticks and network drives, don't record when a file was added, and then that column is left out.
+- **Sort the file list.** A new **Sort by** menu puts the list in order by name, date changed, date added or size, either way round. Clicking a column heading sorts by it too, and clicking it again flips the order. Folders stay at the top, and each person's browser remembers how they last sorted.
 
 ---
 
