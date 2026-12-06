@@ -3,13 +3,16 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"mime/multipart"
 	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestListShowsPreviews(t *testing.T) {
@@ -157,5 +160,52 @@ func TestHomeScreenIcon(t *testing.T) {
 	var m map[string]any
 	if err := json.Unmarshal(rec.Body.Bytes(), &m); err != nil || m["name"] != "Ferry" {
 		t.Fatalf("manifest: %v %s", err, rec.Body.String())
+	}
+}
+
+func TestListShowsDatesForSorting(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "old.txt"), []byte("x"), 0o600)
+	old := time.Date(2020, 5, 1, 9, 30, 0, 0, time.Local)
+	os.Chtimes(filepath.Join(dir, "old.txt"), old, old)
+	os.WriteFile(filepath.Join(dir, "new.txt"), []byte("x"), 0o600)
+	fsh, err := newFileShare(dir, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { fsh.root.Close() })
+	rec := httptest.NewRecorder()
+	fsh.ServeHTTP(rec, httptest.NewRequest("GET", "/", nil))
+	body := rec.Body.String()
+	for _, want := range []string{`id="sort"`, `data-key="modified"`, "1 May 2020 09:30", fmt.Sprintf(`data-modified="%d"`, old.Unix())} {
+		if !strings.Contains(body, want) {
+			t.Errorf("listing is missing %q", want)
+		}
+	}
+
+	// Windows and Mac always know when a file was added; Linux depends on the
+	// file system. Mac moves the birth time back when the modified time is set
+	// earlier than it (as Finder shows too), so check a file left alone.
+	f, err := os.Open(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	info, err := os.Lstat(filepath.Join(dir, "new.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	when, ok := added(f, info)
+	if !ok {
+		if runtime.GOOS == "windows" || runtime.GOOS == "darwin" {
+			t.Fatal("no added time")
+		}
+		t.Skip("this file system does not keep an added time")
+	}
+	if time.Since(when) > time.Hour {
+		t.Errorf("added time %v should be now", when)
+	}
+	if !strings.Contains(body, `data-key="added"`) || !strings.Contains(body, `value="-added"`) {
+		t.Error("listing should offer sorting by date added")
 	}
 }

@@ -121,19 +121,24 @@ func (s *fileShare) serveGet(w http.ResponseWriter, r *http.Request, p string) {
 		http.Error(w, "Cannot read folder", http.StatusInternalServerError)
 		return
 	}
-	s.list(w, r, p, entries)
+	s.list(w, r, p, f, entries)
 }
 
 // Image files get a real thumbnail. Bigger ones get a type tile instead, so a
 // folder of camera originals still opens quickly.
 const maxThumb = 30 << 20
 
+const dateFormat = "2 Jan 2006 15:04"
+
 var thumbExts = map[string]bool{".jpg": true, ".jpeg": true, ".png": true, ".gif": true, ".webp": true}
 
 type entry struct {
 	Name, Href, Size, Modified string
+	Added                      string // empty when the computer does not know
 	Badge                      string // short type label for the tile, e.g. "PDF"
 	IsDir, Thumb               bool
+	// For sorting in the page: bytes and Unix seconds (0 for an unknown added time).
+	Bytes, ModUnix, AddedUnix int64
 }
 
 // badge is the label on a file's tile: the extension in capitals, or FILE.
@@ -154,6 +159,7 @@ type listPage struct {
 	ReadOnly bool
 	Notice   string
 	Photos   bool // mostly pictures: start in the grid of thumbnails
+	HasAdded bool // at least one entry knows when it was added
 }
 
 // serveDrop is the whole share in drop box mode: a page to upload files into
@@ -182,7 +188,7 @@ func doneNotice(r *http.Request) string {
 	return trn(pickLang("", acceptLang(r)), n, "1 file uploaded.", "{n} files uploaded.")
 }
 
-func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des []os.DirEntry) {
+func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, dir *os.File, des []os.DirEntry) {
 	page := listPage{Title: s.name, ReadOnly: s.readOnly, Notice: doneNotice(r)}
 	L := pickLang("", acceptLang(r))
 
@@ -206,12 +212,17 @@ func (s *fileShare) list(w http.ResponseWriter, r *http.Request, p string, des [
 		if err != nil {
 			continue
 		}
-		e := entry{Name: d.Name(), Href: url.PathEscape(d.Name()), IsDir: d.IsDir(), Modified: info.ModTime().Format("2 Jan 2006 15:04")}
+		e := entry{Name: d.Name(), Href: url.PathEscape(d.Name()), IsDir: d.IsDir(),
+			Modified: info.ModTime().Format(dateFormat), ModUnix: info.ModTime().Unix()}
+		if t, ok := added(dir, info); ok {
+			e.Added, e.AddedUnix = t.Format(dateFormat), t.Unix()
+			page.HasAdded = true
+		}
 		if d.IsDir() {
 			e.Href += "/"
 			e.Size = tr(L, "folder")
 		} else {
-			e.Size = humanSize(info.Size())
+			e.Size, e.Bytes = humanSize(info.Size()), info.Size()
 			ext := strings.ToLower(path.Ext(d.Name()))
 			e.Thumb = thumbExts[ext] && info.Size() <= maxThumb
 			e.Badge = badge(ext)
