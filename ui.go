@@ -237,7 +237,14 @@ td.thumb img{display:block;width:56px;height:56px;object-fit:cover;border-radius
 td.meta{color:var(--dim);white-space:nowrap;font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
 td.act{width:1%;white-space:nowrap}
 td.act a{font-size:13px}
-@media (max-width:560px){td.meta.date{display:none}}
+th{padding:6px 12px;border-bottom:1px solid var(--line);text-align:left;font-size:13px;font-weight:600;color:var(--dim);white-space:nowrap}
+th.meta{text-align:right}
+th button{background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer}
+th button:hover,th[aria-sort] button{color:var(--text)}
+th[aria-sort=ascending] button::after{content:" \2191"}
+th[aria-sort=descending] button::after{content:" \2193"}
+.sortby{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:560px){td.meta.date,th.meta.date{display:none}}
 @media (pointer:coarse),(max-width:600px){
 td{padding:6px 10px}
 td.name a{display:block;padding:10px 0}
@@ -254,7 +261,7 @@ td.act a{display:inline-block;padding:12px 4px;min-width:44px;text-align:center}
 #files[data-view=grid] tr{display:flex;flex-direction:column;min-width:0}
 #files[data-view=grid] tbody tr:hover{background:none}
 #files[data-view=grid] td{border:0;padding:0}
-#files[data-view=grid] td.meta,#files[data-view=grid] td.act{display:none}
+#files[data-view=grid] thead,#files[data-view=grid] td.meta,#files[data-view=grid] td.act{display:none}
 #files[data-view=grid] td.thumb,#files[data-view=grid] td.thumb a{width:100%;height:auto}
 #files[data-view=grid] td.thumb img,#files[data-view=grid] .tile{width:100%;height:auto;aspect-ratio:1}
 #files[data-view=grid] td.name a{display:block;padding:4px 2px 2px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -263,19 +270,28 @@ td.act a{display:inline-block;padding:12px 4px;min-width:44px;text-align:center}
 <nav>{{range $i, $c := .Crumbs}}{{if $i}}<span>/</span>{{end}}<a href="{{$c.Href}}">{{$c.Name}}</a>{{end}}</nav>
 {{if .Notice}}<div class="card notice">{{.Notice}}</div>{{end}}
 <div class="bar"><span class="muted grow">{{t "{n} items" "n" (len .Entries)}}</span>
-{{if .Entries}}<span class="views" role="group" aria-label="{{t "Show as"}}"><button type="button" class="small" data-view="list">{{t "List"}}</button><button type="button" class="small" data-view="grid">{{t "Grid"}}</button></span>{{end}}
+{{if .Entries}}<label class="sortby muted">{{t "Sort by"}} <select id="sort">
+<option value="name">{{t "Name, A to Z"}}</option><option value="-name">{{t "Name, Z to A"}}</option>
+<option value="-modified">{{t "Modified, newest first"}}</option><option value="modified">{{t "Modified, oldest first"}}</option>
+{{if .HasAdded}}<option value="-added">{{t "Added, newest first"}}</option><option value="added">{{t "Added, oldest first"}}</option>{{end}}
+<option value="-size">{{t "Size, largest first"}}</option><option value="size">{{t "Size, smallest first"}}</option>
+</select></label>
+<span class="views" role="group" aria-label="{{t "Show as"}}"><button type="button" class="small" data-view="list">{{t "List"}}</button><button type="button" class="small" data-view="grid">{{t "Grid"}}</button></span>{{end}}
 <a class="btn" href="?zip">{{t "Download all as zip"}}</a>
 <a class="btn" href="/__ferry/logout">{{t "Log out"}}</a></div>
 {{template "texts" .}}
 {{if not .ReadOnly}}{{template "upload" .}}{{end}}
 <div class="card" id="files" data-view="{{if .Photos}}grid{{else}}list{{end}}">{{if .Entries}}<table>
-{{range .Entries}}<tr>
+<thead><tr><th></th><th data-key="name"><button type="button">{{t "Name"}}</button></th><th class="meta" data-key="size"><button type="button">{{t "Size"}}</button></th>
+<th class="meta date" data-key="modified"><button type="button">{{t "Modified"}}</button></th>{{if $.HasAdded}}<th class="meta date" data-key="added"><button type="button">{{t "Added"}}</button></th>{{end}}<th></th></tr></thead>
+<tbody>{{range .Entries}}<tr data-name="{{.Name}}" data-dir="{{if .IsDir}}1{{end}}" data-size="{{.Bytes}}" data-modified="{{.ModUnix}}" data-added="{{.AddedUnix}}">
 <td class="thumb"><a href="{{.Href}}" tabindex="-1" aria-hidden="true">{{if .Thumb}}<img src="{{.Href}}?thumb" alt="" loading="lazy" decoding="async">{{else if .IsDir}}<span class="tile dir">{{t "Folder"}}</span>{{else}}<span class="tile">{{.Badge}}</span>{{end}}</a></td>
 <td class="name"><a href="{{.Href}}">{{.Name}}</a></td>
 <td class="meta">{{.Size}}</td>
 <td class="meta date">{{.Modified}}</td>
+{{if $.HasAdded}}<td class="meta date">{{.Added}}</td>{{end}}
 <td class="act">{{if .IsDir}}<a href="{{.Href}}?zip">{{t "zip"}}</a>{{else}}<a href="{{.Href}}?dl">{{t "download"}}</a>{{end}}</td>
-</tr>{{end}}
+</tr>{{end}}</tbody>
 </table>{{else}}<p class="muted" style="padding:14px;margin:0">{{t "This folder is empty."}}</p>{{end}}</div>
 <script>
 (function(){
@@ -289,6 +305,43 @@ function set(v,save){
 let v=files.dataset.view;try{v=localStorage.getItem('ferry-view')||v}catch(e){}
 set(v,false);
 btns.forEach(b=>b.onclick=()=>set(b.dataset.view,true));
+
+// Sorting happens here in the page, folders always first. "-" means
+// newest, largest or Z first. Files with no known added time go last.
+const sel=document.getElementById('sort'),body=files.querySelector('tbody');
+if(!sel||!body)return;
+const coll=new Intl.Collator(undefined,{numeric:true,sensitivity:'base'});
+function sortBy(v,save){
+  if(![...sel.options].some(o=>o.value===v))v='name';
+  sel.value=v;
+  const desc=v[0]==='-',key=desc?v.slice(1):v;
+  const rows=[...body.rows];
+  rows.sort((a,b)=>{
+    const da=a.dataset.dir?0:1,db=b.dataset.dir?0:1;
+    if(da!==db)return da-db;
+    let c=0;
+    if(key!=='name'){
+      const x=+a.dataset[key],y=+b.dataset[key];
+      if(key==='added'&&(!x||!y))c=(!x)-(!y);
+      else c=desc?y-x:x-y;
+    }
+    if(!c){c=coll.compare(a.dataset.name,b.dataset.name);if(key==='name'&&desc)c=-c}
+    return c;
+  });
+  rows.forEach(r=>body.appendChild(r));
+  files.querySelectorAll('th[data-key]').forEach(th=>{
+    if(th.dataset.key===key)th.setAttribute('aria-sort',desc?'descending':'ascending');else th.removeAttribute('aria-sort');
+  });
+  if(save)try{localStorage.setItem('ferry-sort',v)}catch(e){}
+}
+sel.onchange=()=>sortBy(sel.value,true);
+// A heading sorts by its column; again flips it. Dates and sizes start newest or largest first.
+files.querySelectorAll('th[data-key] button').forEach(b=>b.onclick=()=>{
+  const k=b.parentNode.dataset.key,cur=sel.value,first=k==='name'?k:'-'+k;
+  sortBy(cur===first?(k==='name'?'-name':k):first,true);
+});
+let sv='name';try{sv=localStorage.getItem('ferry-sort')||sv}catch(e){}
+sortBy(sv,false);
 })();
 </script>
 </main></body></html>{{end}}
